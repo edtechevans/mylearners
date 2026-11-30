@@ -43,9 +43,9 @@ test('taxonomy preserves comma-containing category labels',()=>{
  assert.ok(CPOMS_TAXONOMY.Secondary.Behaviour.tags.some(t=>t.includes('alcohol, tobacco, drugs')));
 });
 
-test('markup is aggregate-only and explains disclosure controls',()=>{
+test('markup is aggregate-only without a deployment-status banner',()=>{
  const html=renderLeaderCpoms({division:'Elementary',grade:'K',period:'2026-10'});
- assert.match(html,/AGGREGATED SNAPSHOT/);
+ assert.doesNotMatch(html,/NOT LIVE|invented|AGGREGATED SNAPSHOT|Never upload CPOMS/);
  assert.match(html,/Active CP cases/);
  assert.match(html,/&lt;5/);
  assert.match(html,/Subcategories are not published at single-grade level/);
