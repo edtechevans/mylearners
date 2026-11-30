@@ -1,4 +1,4 @@
-import {LIVE_CPOMS_DATA} from './leader-cpoms-data.mjs?v=20261130live1';
+import {LIVE_CPOMS_DATA} from './leader-cpoms-data.mjs?v=20261130live2';
 
 /**
  * AISG My Learners — aggregate-only CPOMS leadership view.
@@ -100,7 +100,7 @@ export function renderLeaderCpoms(filters={}){
  const period=f.period==='All'?m.meta.incidentWindow:CPOMS_MONTHS.find(([v])=>v===f.period)[1]+' 2026';
  const docText=plainShown(t.documentationOnly);
  return '<section id="leader-cpoms" class="leader-cpoms" aria-label="Behaviour, social-emotional and Child Protection aggregate evidence">'+
-  '<section class="cpoms-intro"><div class="cpoms-kicker">CPOMS · AGGREGATED EVIDENCE</div><h2>Where might learners need additional support?</h2><p>Explore recorded Behaviour and SEL concerns by division, grade and reporting period, alongside a current count of active Child Protection cases.</p><div class="cpoms-notice"><strong>AGGREGATED SNAPSHOT</strong> Incident data: '+escape(m.meta.incidentWindow)+' · grade and active CP snapshot: '+escape(m.meta.gradeSnapshot)+'. No learner names, MIS IDs, staff names or incident narratives are published. Public counts from 1–4 are suppressed.</div></section>'+
+  '<section class="cpoms-intro"><div class="cpoms-kicker">CPOMS · AGGREGATED EVIDENCE</div><h2>Where might learners need additional support?</h2><p>Explore recorded Behaviour and SEL concerns by division, grade and reporting period, alongside a current count of active Child Protection cases.</p></section>'+
   '<section class="cpoms-panel cpoms-filters" aria-label="Filter aggregate evidence">'+
   select('division','Division',[['All','Whole school'],...CPOMS_DIVISIONS.map(d=>[d,d])],f.division)+
   select('grade','Grade',[['All','All grades'],...m.available.map(g=>[g.grade,gradeLabel(g.grade)])],f.grade)+
