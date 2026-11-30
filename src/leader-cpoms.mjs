@@ -45,22 +45,24 @@ export function demoCpomsRows(){
   const behaviour=m===0?0:4+((g*7+m*11+3)%19);
   const sel=m===0?0:3+((g*5+m*7+1)%13);
   const both=m===0?0:Math.min(behaviour,sel,1+(g+m)%4);
+  // Fictional safeguarding count for the public preview. Count only: no taxonomy or drill-down.
+  const cp=m===0?0:((g*3+m*5)%7===0?1:((g+m)%19===0?2:0));
   const behaviourTags=demoTags(behaviour,CPOMS_TAXONOMY[division].Behaviour.tags,g+m);
   const selTags=demoTags(sel,CPOMS_TAXONOMY[division].SEL.tags,g+2*m);
-  return {grade,division,month,behaviour,sel,both,
+  return {grade,division,month,behaviour,sel,both,cp,
    documentationOnly:division==='Secondary'&&m>0?(g+m)%5:0,
    behaviourTags,selTags};
  }));
 }
 export function cpomsRollup(rows){
  return rows.reduce((a,r)=>{
-  a.behaviour+=r.behaviour;a.sel+=r.sel;a.both+=r.both;
+  a.behaviour+=r.behaviour;a.sel+=r.sel;a.both+=r.both;a.cp+=r.cp||0;
   a.records+=r.behaviour+r.sel-r.both;
   a.documentationOnly+=r.documentationOnly;
   a.behaviourUnclassified+=r.behaviourTags.unclassified;
   a.selUnclassified+=r.selTags.unclassified;
   return a;
- },{behaviour:0,sel:0,both:0,records:0,documentationOnly:0,behaviourUnclassified:0,selUnclassified:0});
+ },{behaviour:0,sel:0,both:0,cp:0,records:0,documentationOnly:0,behaviourUnclassified:0,selUnclassified:0});
 }
 function profile(rows,division,domain){
  const selected=rows.filter(r=>r.division===division);
@@ -89,7 +91,7 @@ const fmt=n=>Number(n).toLocaleString('en-US');
 const percent=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—';
 const gradeLabel=g=>g==='K'?'Kindergarten':g.startsWith('G')?'Grade '+g.slice(1):g;
 const select=(field,label,options,value)=>'<label class="cpoms-control"><span>'+label+'</span><select data-cpoms-filter="'+field+'">'+options.map(([v,t])=>'<option value="'+escape(v)+'"'+(v===value?' selected':'')+'>'+escape(t)+'</option>').join('')+'</select></label>';
-const metric=(label,n,desc)=>'<article class="cpoms-kpi"><span>'+label+'</span><strong>'+fmt(n)+'</strong><small>'+desc+'</small></article>';
+const metric=(label,n,desc,kind='')=>'<article class="cpoms-kpi'+(kind?' '+kind:'')+'"><span>'+label+'</span><strong>'+fmt(n)+'</strong><small>'+desc+'</small></article>';
 const bar=(n,max,kind)=>'<span aria-hidden="true" class="cpoms-track"><i class="cpoms-fill '+kind+'" style="width:'+(max?Math.min(100,n/max*100):0).toFixed(2)+'%"></i></span>';
 function renderProfile(p){
  const kind=p.domain==='Behaviour'?'beh':'sel';
@@ -111,12 +113,12 @@ export function renderLeaderCpoms(filters={}){
   select('period','Reporting period',[['All','All available months'],...CPOMS_MONTHS.map(([v,l])=>[v,l+' 2026'])],f.period)+
   '<button type="button" data-cpoms-reset>Reset filters</button></section>'+
   '<div class="cpoms-scope"><h2>'+escape(scope)+'</h2><span>'+escape(period)+' · synthetic student-linked records</span></div>'+
-  '<div class="cpoms-kpis">'+metric('Behaviour records',t.behaviour,'Behaviour parent category')+metric('SEL records',t.sel,'Social-emotional parent category')+metric('Either domain',t.records,'Deduplicated across these two domains')+metric('Both domains',t.both,'Records tagged in both domains')+'</div>'+
-  '<div class="cpoms-secondary"><span><strong>'+fmt(t.documentationOnly)+'</strong> Behaviour Documentation Only SEC (separate in this demo)</span><span>Records are not necessarily distinct events or distinct students.</span></div>'+
+  '<div class="cpoms-kpis">'+metric('Behaviour records',t.behaviour,'Behaviour parent category')+metric('SEL records',t.sel,'Social-emotional parent category')+metric('Either domain',t.records,'Deduplicated across these two domains')+metric('Both domains',t.both,'Records tagged in both domains')+metric('Child Protection cases',t.cp,'Count only · no case detail','cp')+'</div>'+
+  '<div class="cpoms-secondary"><span><strong>'+fmt(t.documentationOnly)+'</strong> Behaviour Documentation Only SEC (separate in this demo)</span><span>CP is count-only and is not included in Behaviour/SEL overlap figures.</span><span>Records are not necessarily distinct events or distinct students.</span></div>'+
   '<article class="cpoms-panel"><div class="cpoms-kicker">OVER TIME</div><h3>Monthly reporting patterns</h3><p class="cpoms-muted">All available months for the selected division and grade; the reporting-period filter applies to the other views.</p><div class="cpoms-legend"><span class="cpoms-key beh">Behaviour</span><span class="cpoms-key sel">SEL</span></div>'+
   '<div class="cpoms-table-scroll"><table class="cpoms-table"><thead><tr><th scope="col">Month</th><th scope="col">Behaviour records</th><th scope="col">SEL records</th><th scope="col">Either domain</th></tr></thead><tbody>'+m.trend.map(r=>'<tr'+(f.period===r.month?' class="cpoms-selected"':'')+'><th scope="row">'+r.label+'</th><td><div class="cpoms-cell-bar">'+bar(r.behaviour,trendMax,'beh')+'<b>'+fmt(r.behaviour)+'</b></div></td><td><div class="cpoms-cell-bar">'+bar(r.sel,trendMax,'sel')+'<b>'+fmt(r.sel)+'</b></div></td><td>'+fmt(r.records)+'</td></tr>').join('')+'</tbody></table></div></article>'+
   '<article class="cpoms-panel"><div class="cpoms-kicker">GRADE-LEVEL PATTERNS</div><h3>Recorded concerns by grade</h3><p class="cpoms-muted">Select a grade to explore its profile. Counts are not prevalence rates: verified enrolment denominators are not connected.</p>'+
   '<div class="cpoms-table-scroll"><table class="cpoms-table"><thead><tr><th scope="col">Grade</th><th scope="col">Division</th><th scope="col">Behaviour</th><th scope="col">SEL</th><th scope="col">Both</th></tr></thead><tbody>'+m.grades.map(r=>'<tr'+(f.grade===r.grade?' class="cpoms-selected"':'')+'><th scope="row"><button type="button" class="cpoms-grade-link" data-cpoms-grade="'+r.grade+'" aria-pressed="'+(f.grade===r.grade)+'">'+gradeLabel(r.grade)+'</button></th><td>'+r.division+'</td><td><div class="cpoms-cell-bar">'+bar(r.behaviour,gradeMax,'beh')+'<b>'+fmt(r.behaviour)+'</b></div></td><td><div class="cpoms-cell-bar">'+bar(r.sel,gradeMax,'sel')+'<b>'+fmt(r.sel)+'</b></div></td><td>'+fmt(r.both)+'</td></tr>').join('')+'</tbody></table></div></article>'+
   '<div class="cpoms-scope"><h2>Category profiles</h2><span>Original division-specific CPOMS taxonomy</span></div><div class="cpoms-profiles">'+m.profiles.map(renderProfile).join('')+'</div>'+
-  '<article class="cpoms-panel"><div class="cpoms-kicker">EVIDENCE QUALITY</div><h3>Interpret before acting</h3><div class="cpoms-quality">'+metric('Behaviour without subcategory',t.behaviourUnclassified,percent(t.behaviourUnclassified,t.behaviour)+' of Behaviour records')+metric('SEL without subcategory',t.selUnclassified,percent(t.selUnclassified,t.sel)+' of SEL records')+'</div><ul><li>ES often records setting; Secondary often records concern type. Do not directly rank their subcategories.</li><li>Reporting changes can alter counts without a change in learner behaviour.</li><li>Real records may carry several subcategory tags; shares can exceed 100% in total.</li><li>Academic and Child Protection categories are excluded. Neither frequency nor category is an automatic MTSS tier.</li></ul><p class="cpoms-muted">Production next step: approved private hosting, Microsoft SSO, server-enforced leadership access, grade-at-incident mapping, verified enrolment, and privacy-controlled aggregate counts of distinct and repeat learners.</p></article></section>';
+  '<article class="cpoms-panel"><div class="cpoms-kicker">EVIDENCE QUALITY</div><h3>Interpret before acting</h3><div class="cpoms-quality">'+metric('Behaviour without subcategory',t.behaviourUnclassified,percent(t.behaviourUnclassified,t.behaviour)+' of Behaviour records')+metric('SEL without subcategory',t.selUnclassified,percent(t.selUnclassified,t.sel)+' of SEL records')+'</div><ul><li>ES often records setting; Secondary often records concern type. Do not directly rank their subcategories.</li><li>Reporting changes can alter counts without a change in learner behaviour.</li><li>Real records may carry several subcategory tags; shares can exceed 100% in total.</li><li>Academic categories are excluded. Child Protection is shown as a count only, with no case or subcategory detail.</li><li>In production, very small CP counts should be suppressed to reduce re-identification risk.</li><li>Neither frequency nor category is an automatic MTSS tier.</li></ul><p class="cpoms-muted">Production next step: approved private hosting, Microsoft SSO, server-enforced leadership access, grade-at-incident mapping, verified enrolment, and privacy-controlled aggregate counts of distinct and repeat learners.</p></article></section>';
 }
