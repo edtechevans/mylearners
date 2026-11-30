@@ -7,7 +7,9 @@ test('aggregate model has no person keys and reconciles domains',()=>{
  assert.equal(m.total.records,m.total.behaviour+m.total.sel-m.total.both);
  assert.equal(m.total.records,m.trend.reduce((n,r)=>n+r.records,0));
  assert.equal(m.total.records,m.grades.reduce((n,r)=>n+r.records,0));
- for(const r of rows)assert.deepEqual(Object.keys(r).sort(),['grade','division','month','behaviour','sel','both','documentationOnly','behaviourTags','selTags'].sort());
+ assert.equal(m.total.cp,m.trend.reduce((n,r)=>n+r.cp,0));
+ assert.equal(m.total.cp,m.grades.reduce((n,r)=>n+r.cp,0));
+ for(const r of rows)assert.deepEqual(Object.keys(r).sort(),['grade','division','month','behaviour','sel','both','cp','documentationOnly','behaviourTags','selTags'].sort());
 });
 test('grade and reporting filters restrict aggregates and preserve context',()=>{
  const m=leaderCpomsModel({division:'Secondary',grade:'G7',period:'2026-09'});
@@ -27,4 +29,6 @@ test('markup is visibly fictional, grade limited, and excludes student links',()
  assert.match(html,/FICTIONAL PREVIEW/);assert.match(html,/data-cpoms-filter="grade"/);
  assert.doesNotMatch(html,/data-student=|data-explorer-student=|data-leader-student=/);
  assert.doesNotMatch(html,/Social Emotional Concerns SEC/);
+ assert.match(html,/Child Protection cases/);
+ assert.match(html,/Count only/);
 });
