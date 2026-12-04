@@ -64,3 +64,5 @@
 .board-view .cw-response-unavailable{color:#657580;font-size:10px;margin:3px 0 8px;padding-top:8px;border-top:1px solid var(--cw-line)}
 @media (min-width:431px) and (max-width:750px){.board-view .cw-response-labels{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:7px}}
 @media print{.board-view .cw-response-bar,.board-view .cw-response-dot{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+.board-view .cw-response-coverage{font-size:10px;line-height:1.4;color:#536674;margin:0 0 6px;font-weight:500}
