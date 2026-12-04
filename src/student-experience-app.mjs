@@ -51,7 +51,7 @@ import {facultyHeaderInfo,facultyHeaderWidth,facultyRosterTableWidth,facultyEvid
 import {renderClassEvidencePanel,evidenceModesForGrade,normalizeEvidenceMode,normalizeComparison,evidenceLabel,evidenceValue,evidenceRosterColumn} from './class-evidence.mjs?v=20261117subjectgrade1';
 import {createMaiaDemoRecords,maiaDimension,maiaPeriod,renderMaiaFacultyProfile} from './maia-demo.mjs';
 import {renderStudentOverview} from './student-daily-overview.mjs?v=20261112subjects1';
-import {renderBoard} from './board-map-view.mjs?v=20261204responsedepth1';
+import {renderBoard} from './board-map-view.mjs?v=20261204responsedepth2';
 import {renderTrendPointDetails} from './board-map-overview.mjs?v=20261029dpaxis1';
 import {renderDPPointDetails} from './board-dp-view.mjs?v=20261031dp-default1';
 import {renderDPSubjectPointDetails} from './board-dp-subjects.mjs';
