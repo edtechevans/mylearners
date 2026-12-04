@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CLIMATE_METRICS,climatePercentage,climateSummary,climateIsSafeToPublish} from '../src/board-climate-data.mjs';
+import {CLIMATE_METRICS,climatePercentage,climateSummary,climateIsSafeToPublish,climateResponseBreakdown,CLIMATE_RESPONSE_LABELS} from '../src/board-climate-data.mjs';
 import {renderBoardClimate} from '../src/board-climate-view.mjs';
 
 test('only aggregate, adequately sized results are published',()=>{
@@ -29,4 +29,22 @@ test('board climate view is aggregated, celebratory and transparent',()=>{
  for(const label of ['Reasons to Celebrate','Positive Momentum','Survey methodology','Selected strengths','93.2%','98.5%'])assert.ok(html.includes(label),label);
  for(const field of ['@aisgz.org','@qq.com','16songt','313716296'])assert.ok(!html.includes(field),field);
  assert.ok(html.includes('not a complete climate audit'));
+});
+
+test('verified response categories reconcile exactly with the existing Board indicators',()=>{
+ const expected={"g35Belong":[124,67,12,5],"g612Belong":[84,217,29,8],"g612Trusted":[142,171,16,7],"g35Trusted":[131,56,14,10],"g35Excited":[93,95,17,6],"g612Interested":[64,212,52,6],"g35TeacherRespect":[156,49,4,2],"g612TeacherRespect":[141,173,21,2]};
+ for(const [id,metric] of Object.entries(CLIMATE_METRICS)){
+  const breakdown=climateResponseBreakdown(id);
+  if(!expected[id]){assert.equal(breakdown,null,id);continue;}
+  assert.deepEqual(breakdown.map(x=>x.label),CLIMATE_RESPONSE_LABELS);
+  assert.deepEqual(breakdown.map(x=>x.count),expected[id]);
+  assert.equal(breakdown.reduce((n,r)=>n+r.count,0),metric.points.at(-1).respondents);
+  assert.equal(breakdown[0].count+breakdown[1].count,metric.points.at(-1).favourable);
+  assert.ok(Math.abs(breakdown.reduce((n,r)=>n+r.percentage,0)-100)<1e-8);
+ }
+ const html=renderBoardClimate();
+ assert.equal((html.match(/class="cw-response-bar"/g)||[]).length,8);
+ assert.equal((html.match(/class="cw-response-unavailable"/g)||[]).length,7);
+ for(const label of CLIMATE_RESPONSE_LABELS)assert.ok(html.includes(label));
+ assert.ok(html.includes('24.9%')&&html.includes('64.2%'));
 });
