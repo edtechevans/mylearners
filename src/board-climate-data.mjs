@@ -80,3 +80,27 @@ export function climateIsSafeToPublish(id){
   Number.isInteger(p.respondents)&&p.respondents>=20&&
   p.favourable>=0&&p.favourable<=p.respondents);
 }
+
+/** Fall 2026 four-point response counts, reconciled against the exact Board item
+ * denominators and favourable numerators using the published, privacy-thresholded
+ * Climate & Wellbeing distributions (https://github.com/edtechevans/climate/blob/main/data/distributions.json).
+ * Order: Strongly Agree, Somewhat Agree, Somewhat Disagree, Strongly Disagree.
+ * Faculty and caregiver source cohorts do not reconcile with these Board items;
+ * do not estimate or mix denominators. Only verified student distributions appear.
+ */
+const LATEST_RESPONSE_COUNTS=Object.freeze({
+ g35Belong:Object.freeze([124,67,12,5]),
+ g612Belong:Object.freeze([84,217,29,8]),
+ g612Trusted:Object.freeze([142,171,16,7]),
+ g35Trusted:Object.freeze([131,56,14,10]),
+ g35Excited:Object.freeze([93,95,17,6]),
+ g612Interested:Object.freeze([64,212,52,6]),
+ g35TeacherRespect:Object.freeze([156,49,4,2]),
+ g612TeacherRespect:Object.freeze([141,173,21,2])
+});
+export const CLIMATE_RESPONSE_LABELS=Object.freeze(['Strongly Agree','Somewhat Agree','Somewhat Disagree','Strongly Disagree']);
+export function climateResponseBreakdown(id){
+ const counts=LATEST_RESPONSE_COUNTS[id],latest=CLIMATE_METRICS[id]?.points.at(-1);
+ if(!counts||!latest||latest.window!=='Fall 2026'||!climateIsSafeToPublish(id)||counts.length!==4||counts.some(n=>!Number.isInteger(n)||n<0)||counts.reduce((a,b)=>a+b,0)!==latest.respondents||counts[0]+counts[1]!==latest.favourable)return null;
+ return counts.map((count,i)=>({label:CLIMATE_RESPONSE_LABELS[i],count,percentage:100*count/latest.respondents}));
+}
