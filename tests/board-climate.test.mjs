@@ -32,10 +32,10 @@ test('board climate view is aggregated, celebratory and transparent',()=>{
 });
 
 test('verified response categories reconcile exactly with the existing Board indicators',()=>{
- const expected={"g35Belong":[124,67,12,5],"g612Belong":[84,217,29,8],"g612Trusted":[142,171,16,7],"g35Trusted":[131,56,14,10],"g35Excited":[93,95,17,6],"g612Interested":[64,212,52,6],"g35TeacherRespect":[156,49,4,2],"g612TeacherRespect":[141,173,21,2]};
+ const expected={"g35Belong":[124,67,12,5],"g612Belong":[84,217,29,8],"g612Trusted":[142,171,16,7],"g35Trusted":[131,56,14,10],"g35Excited":[93,95,17,6],"g612Interested":[64,212,52,6],"g35TeacherRespect":[156,49,4,2],"g612TeacherRespect":[141,173,21,2],"fGrowth":[39,25,1,0],"fRespect":[28,34,1,0],"fStudentSupport":[11,47,6,1]};
  for(const [id,metric] of Object.entries(CLIMATE_METRICS)){
   const breakdown=climateResponseBreakdown(id);
-  if(!expected[id]){assert.equal(breakdown,null,id);continue;}
+  if(!expected[id])continue;
   assert.deepEqual(breakdown.map(x=>x.label),CLIMATE_RESPONSE_LABELS);
   assert.deepEqual(breakdown.map(x=>x.count),expected[id]);
   assert.equal(breakdown.reduce((n,r)=>n+r.count,0),metric.points.at(-1).respondents);
@@ -43,8 +43,26 @@ test('verified response categories reconcile exactly with the existing Board ind
   assert.ok(Math.abs(breakdown.reduce((n,r)=>n+r.percentage,0)-100)<1e-8);
  }
  const html=renderBoardClimate();
- assert.equal((html.match(/class="cw-response-bar"/g)||[]).length,8);
- assert.equal((html.match(/class="cw-response-unavailable"/g)||[]).length,7);
+ assert.equal((html.match(/class="cw-response-bar"/g)||[]).length,15);
+ assert.equal((html.match(/class="cw-response-unavailable"/g)||[]).length,0);
  for(const label of CLIMATE_RESPONSE_LABELS)assert.ok(html.includes(label));
  assert.ok(html.includes('24.9%')&&html.includes('64.2%'));
+});
+
+test('caregiver distributions use only actual published grade-band responses, with labelled denominators',()=>{
+ const expected={"cWelcome":[65,26,0,0],"cBelong":[46,40,4,0],"cChildSafe":[63,25,0,0],"cActivities":[50,39,1,0]};
+ for(const [id,counts] of Object.entries(expected)){
+  const breakdown=climateResponseBreakdown(id),total=counts.reduce((a,b)=>a+b,0);
+  assert.deepEqual(breakdown.map(r=>r.count),counts);
+  assert.deepEqual(breakdown.map(r=>r.label),CLIMATE_RESPONSE_LABELS);
+  assert.ok(total<CLIMATE_METRICS[id].points.at(-1).respondents);
+  assert.ok(Math.abs(breakdown.reduce((n,r)=>n+r.percentage,0)-100)<1e-8);
+  assert.ok(breakdown.every(r=>r.percentage===100*r.count/total));
+  assert.ok(renderBoardClimate().includes('Reportable grade bands only · '+total+' of 93 valid responses'));
+ }
+ assert.equal((renderBoardClimate().match(/class="cw-response-coverage"/g)||[]).length,4);
+ assert.equal(climateSummary('cWelcome').percentage,100);
+ assert.equal(climateSummary('cBelong').percentage,95.7);
+ assert.equal(climateSummary('cChildSafe').percentage,100);
+ assert.equal(climateSummary('cActivities').percentage,98.9);
 });
