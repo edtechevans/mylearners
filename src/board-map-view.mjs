@@ -6,7 +6,7 @@ import {BOARD_DATA,BOARD_SUBJECTS,BOARD_GRADE_LIST,BOARD_SCHOOL_YEARS,
  BOARD_METHODS,boardRows,boardSummary,boardWindowFor} from './board-map-data.mjs';
 import {esc} from './v2-ui.mjs';
 import {renderBoardOverview} from './board-map-overview.mjs?v=20261029ibsubjects2';
-import {renderBoardClimate} from './board-climate-view.mjs?v=20261204responsedepth1';
+import {renderBoardClimate} from './board-climate-view.mjs?v=20261204responsedepth2';
 import {renderBoardDP} from './board-dp-view.mjs?v=20261029dpaxis1';
 import {renderMapComparisonTiles} from './board-comparison-tiles.mjs';
 const safe=v=>esc(v??'');
