@@ -83,10 +83,12 @@ export function climateIsSafeToPublish(id){
 
 /** Fall 2026 four-point response counts, reconciled against the exact Board item
  * denominators and favourable numerators using the published, privacy-thresholded
- * Climate & Wellbeing distributions (https://github.com/edtechevans/climate/blob/main/data/distributions.json).
+ * Climate & Wellbeing distributions, pinned to the original 65-faculty snapshot:
+ * https://github.com/edtechevans/climate/blob/f6ca416da3175c1e213998a80f3a0beb62f61451/data/distributions.json.
  * Order: Strongly Agree, Somewhat Agree, Somewhat Disagree, Strongly Disagree.
- * Faculty and caregiver source cohorts do not reconcile with these Board items;
- * do not estimate or mix denominators. Only verified student distributions appear.
+ * Student and faculty distributions reconcile with the full Board item counts.
+ * Caregiver distributions cover reportable single-grade-band responses only;
+ * keep them separate, explicitly label coverage, never infer excluded answers.
  */
 const LATEST_RESPONSE_COUNTS=Object.freeze({
  g35Belong:Object.freeze([124,67,12,5]),
@@ -96,11 +98,23 @@ const LATEST_RESPONSE_COUNTS=Object.freeze({
  g35Excited:Object.freeze([93,95,17,6]),
  g612Interested:Object.freeze([64,212,52,6]),
  g35TeacherRespect:Object.freeze([156,49,4,2]),
- g612TeacherRespect:Object.freeze([141,173,21,2])
+ g612TeacherRespect:Object.freeze([141,173,21,2]),
+ fGrowth:Object.freeze([39,25,1,0]),
+ fRespect:Object.freeze([28,34,1,0]),
+ fStudentSupport:Object.freeze([11,47,6,1])
+});
+const CAREGIVER_REPORTABLE_COUNTS=Object.freeze({
+ cWelcome:Object.freeze([65,26,0,0]),
+ cBelong:Object.freeze([46,40,4,0]),
+ cChildSafe:Object.freeze([63,25,0,0]),
+ cActivities:Object.freeze([50,39,1,0])
 });
 export const CLIMATE_RESPONSE_LABELS=Object.freeze(['Strongly Agree','Somewhat Agree','Somewhat Disagree','Strongly Disagree']);
 export function climateResponseBreakdown(id){
- const counts=LATEST_RESPONSE_COUNTS[id],latest=CLIMATE_METRICS[id]?.points.at(-1);
- if(!counts||!latest||latest.window!=='Fall 2026'||!climateIsSafeToPublish(id)||counts.length!==4||counts.some(n=>!Number.isInteger(n)||n<0)||counts.reduce((a,b)=>a+b,0)!==latest.respondents||counts[0]+counts[1]!==latest.favourable)return null;
- return counts.map((count,i)=>({label:CLIMATE_RESPONSE_LABELS[i],count,percentage:100*count/latest.respondents}));
+ const subset=Object.hasOwn(CAREGIVER_REPORTABLE_COUNTS,id),counts=subset?CAREGIVER_REPORTABLE_COUNTS[id]:LATEST_RESPONSE_COUNTS[id],latest=CLIMATE_METRICS[id]?.points.at(-1);
+ if(!counts||!latest||latest.window!=='Fall 2026'||!climateIsSafeToPublish(id)||counts.length!==4||counts.some(n=>!Number.isInteger(n)||n<0))return null;
+ const n=counts.reduce((a,b)=>a+b,0),positive=counts[0]+counts[1];
+ if(n<20||n>latest.respondents||positive>latest.favourable||n-positive>latest.respondents-latest.favourable)return null;
+ if(!subset&&(n!==latest.respondents||positive!==latest.favourable))return null;
+ return counts.map((count,i)=>({label:CLIMATE_RESPONSE_LABELS[i],count,percentage:100*count/n}));
 }
