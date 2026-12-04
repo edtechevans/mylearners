@@ -1,7 +1,14 @@
 /** AISG Board · celebratory Climate & Wellbeing survey story. */
-import {CLIMATE_METRICS,CLIMATE_SOURCE,climatePercentage,climateSummary,climateIsSafeToPublish} from './board-climate-data.mjs';
+import {CLIMATE_METRICS,CLIMATE_SOURCE,climatePercentage,climateSummary,climateIsSafeToPublish,climateResponseBreakdown} from './board-climate-data.mjs?v=20261204responsedepth1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=n=>Number.isFinite(n)?n.toFixed(1)+'%':'—';
+function responseDepth(id){
+ const breakdown=climateResponseBreakdown(id);
+ if(!breakdown)return '<div class="cw-response-unavailable">Four-way breakdown unavailable</div>';
+ return '<div class="cw-response-depth">'+
+ '<div class="cw-response-bar" aria-hidden="true">'+breakdown.map((r,i)=>'<span class="cw-response-segment cw-response-'+i+'" style="width:'+r.percentage+'%"></span>').join('')+'</div>'+
+ '<div class="cw-response-labels" aria-label="Fall 2026 response distribution">'+breakdown.map((r,i)=>'<div class="cw-response-label"><span class="cw-response-number"><i class="cw-response-dot cw-response-'+i+'" aria-hidden="true"></i>'+pct(r.percentage)+'</span><span>'+esc(r.label)+'</span></div>').join('')+'</div></div>';
+}
 function tile(id,featured=false){
  if(!climateIsSafeToPublish(id))return '';
  const v=climateSummary(id),{metric,latest,percentage,change}=v;
@@ -10,7 +17,7 @@ function tile(id,featured=false){
  return '<article class="cw-tile'+(featured?' cw-tile-featured':'')+'">'+
  '<span class="cw-audience">'+esc(metric.audience)+'</span>'+
  '<strong class="cw-value">'+pct(percentage)+'</strong>'+
- '<h3>'+esc(metric.statement)+'</h3>'+
+ '<h3>'+esc(metric.statement)+'</h3>'+responseDepth(id)+
  '<div class="cw-tile-end">'+(delta||'<span class="cw-window">Fall 2026</span>')+'</div>'+
  '</article>';
 }
@@ -53,7 +60,7 @@ export function renderBoardClimate(){
  '<div class="cw-trend-grid">'+['g35Belong','g612Trusted','g612Interested','fGrowth'].map(trend).join('')+'</div></section>'+
  '<details class="cw-method"><summary>Survey methodology & interpretation <span aria-hidden="true">+</span></summary>'+
  '<div><p><strong>Source:</strong> '+esc(CLIMATE_SOURCE)+'. Source export supplied 4 November 2026. Figures are drawn from exact items, not a composite wellbeing index.</p>'+
- '<p><strong>Calculation:</strong> Percent answering Somewhat Agree or Strongly Agree among valid four-point-scale responses. Each email is counted once per question/window. Duplicate answers with conflicting sentiment, unexpected response scales, and blanks are excluded rather than guessed. Percentages rounded to one decimal place.</p>'+
+ '<p><strong>Calculation:</strong> Percent answering Somewhat Agree or Strongly Agree among valid four-point-scale responses. Each email is counted once per question/window. Duplicate answers with conflicting sentiment, unexpected response scales, and blanks are excluded rather than guessed. Percentages rounded to one decimal place; separately rounded categories can differ from the headline by 0.1 percentage points. Four-way response breakdowns use Fall 2026 counts for the same item and respondent cohort where these reconcile exactly with the Board totals. Faculty and caregiver category counts are not available for the matching Board cohorts and are not estimated.</p>'+
  '<p><strong>Comparability:</strong> Grades 3–5 and 6–12 use distinct question wording and are not combined. Faculty and caregiver items are separate perceptions, not direct measures of student wellbeing. Fall 2025 caregiver trend comparisons are excluded because of mixed answer scales. The anomalous Fall 2025 G3–5 trusted-adult item is not included in trend reporting.</p>'+
  '<p><strong>Coverage:</strong> Fall 2026 includes 211 unique G3–5 student respondents, 339 G6–12 student respondents, 65 faculty and 93 caregivers in this extract. Item denominators may be smaller. Without confirmed eligible populations these are response counts, not participation rates.</p>'+
  '<p><strong>Interpretation:</strong> This curated Board view intentionally highlights favourable results; it is not a complete climate audit. Please consult the full confidential analysis for emerging concerns and follow-up priorities. Comparisons across survey windows involve different respondent cohorts; movement is descriptive, not statistically tested.</p>'+
