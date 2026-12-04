@@ -1,4 +1,4 @@
-import {CPOMS_FILTERS,updateCpomsFilters,renderLeaderCpoms} from './leader-cpoms.mjs?v=20261130live2';
+import {CPOMS_FILTERS,updateCpomsFilters,renderLeaderCpoms,loadCpomsData,clearCpomsData,setCpomsError} from './leader-cpoms.mjs?v=20261204v1';
 import {generateDemoData,attendanceSummary,gradeNumber,GRADES} from './data.mjs?v=20261111journeys1';
 import {applyFacultyDemo,DEFAULT_TEACHER_ID} from './faculty-demo.mjs';
 import {latestMapGrowth} from './map-growth.mjs';
@@ -667,7 +667,7 @@ const leaderViewNav=()=>'<nav class="leader-explorer-nav" aria-label="Leadership
  '<button type="button" data-leader-view="overview" aria-pressed="'+(!state.leaderExplorerOpen&&!state.leaderCpomsOpen)+'">Overview</button>'+
  '<button type="button" data-leader-view="explorer" aria-pressed="'+state.leaderExplorerOpen+'">Student Explorer</button>'+ '<button type="button" data-leader-view="cpoms" aria-pressed="'+state.leaderCpomsOpen+'">Behaviour &amp; SEL</button></nav>';
 function leader(){
- if(state.leaderCpomsOpen)return heading('Behaviour & SEL','Aggregate CPOMS evidence by division and grade.')+leaderViewNav()+renderLeaderCpoms(state.leaderCpomsFilters);
+ if(state.leaderCpomsOpen)return heading('Behaviour & SEL','Reporting patterns by division, grade, category and faculty.')+leaderViewNav()+renderLeaderCpoms(state.leaderCpomsFilters);
  const grades=GRADES;
  const divisions=state.division==='All'?['Elementary','Secondary']:[state.division];
  const group=leaderDirectoryScope();
@@ -1281,8 +1281,9 @@ root.addEventListener('click',e=>{
   exportCsv('my-learners-'+state.role+(table?'-student-explorer':'')+'.csv',table?[table.headers,...table.rows]:visibleDashboardCsv(root,ROLE_DISPLAY[state.role]));return;}
  if(state.role==='leader'){
   const nav=e.target.closest('[data-leader-view]');
-  if(nav){state.leaderCpomsOpen=nav.dataset.leaderView==='cpoms';state.leaderExplorerOpen=nav.dataset.leaderView==='explorer';state.leaderStudentId='';render();globalThis.window?.scrollTo?.(0,0);return}
+  if(nav){if(nav.dataset.leaderView!=='cpoms')clearCpomsData();state.leaderCpomsOpen=nav.dataset.leaderView==='cpoms';state.leaderExplorerOpen=nav.dataset.leaderView==='explorer';state.leaderStudentId='';render();globalThis.window?.scrollTo?.(0,0);return}
   if(state.leaderCpomsOpen){
+   if(e.target.closest('[data-cpoms-clear]')){clearCpomsData();state.leaderCpomsFilters={...CPOMS_FILTERS};render();return;}
    const grade=e.target.closest('[data-cpoms-grade]');
    if(grade){state.leaderCpomsFilters=updateCpomsFilters(state.leaderCpomsFilters,'grade',grade.dataset.cpomsGrade);render();root.querySelector('[data-cpoms-grade="'+grade.dataset.cpomsGrade+'"]')?.focus?.({preventScroll:true});return;}
    if(e.target.closest('[data-cpoms-reset]')){state.leaderCpomsFilters={...CPOMS_FILTERS};render();root.querySelector('[data-cpoms-reset]')?.focus?.({preventScroll:true});return;}
@@ -1934,6 +1935,8 @@ root.addEventListener('click',e=>{
  const link=e.target.closest('[data-student]');if(link){state.studentId=link.dataset.student;state.details=false;state.academicReportYear='';render();window.scrollTo(0,0)}
 });
 root.addEventListener('change',e=>{
+ const file=e.target.closest?.('[data-cpoms-load]');
+ if(file&&state.role==='leader'&&state.leaderCpomsOpen){const picked=file.files?.[0];if(!picked)return;clearCpomsData();picked.text().then(raw=>{if(state.role!=='leader'||!state.leaderCpomsOpen)return;try{loadCpomsData(JSON.parse(raw));state.leaderCpomsFilters={...CPOMS_FILTERS};}catch(err){setCpomsError(err.message);}render();}).catch(()=>{setCpomsError('Unable to read reporting file.');render();});return;}
  const cp=e.target.closest?.('[data-cpoms-filter]');
  if(cp&&state.role==='leader'&&state.leaderCpomsOpen){const field=cp.dataset.cpomsFilter;state.leaderCpomsFilters=updateCpomsFilters(state.leaderCpomsFilters,field,cp.value);render();root.querySelector('[data-cpoms-filter="'+field+'"]')?.focus?.({preventScroll:true});return;}
  const ex=e.target.closest?.('[data-explorer-filter]');
