@@ -1,11 +1,13 @@
 /** AISG Board · celebratory Climate & Wellbeing survey story. */
-import {CLIMATE_METRICS,CLIMATE_SOURCE,climatePercentage,climateSummary,climateIsSafeToPublish,climateResponseBreakdown} from './board-climate-data.mjs?v=20261204responsedepth1';
+import {CLIMATE_METRICS,CLIMATE_SOURCE,climatePercentage,climateSummary,climateIsSafeToPublish,climateResponseBreakdown} from './board-climate-data.mjs?v=20261204responsedepth2';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=n=>Number.isFinite(n)?n.toFixed(1)+'%':'—';
 function responseDepth(id){
  const breakdown=climateResponseBreakdown(id);
  if(!breakdown)return '<div class="cw-response-unavailable">Four-way breakdown unavailable</div>';
- return '<div class="cw-response-depth">'+
+ const n=breakdown.reduce((sum,r)=>sum+r.count,0),total=CLIMATE_METRICS[id].points.at(-1).respondents;
+ const coverage=n<total?'<p class="cw-response-coverage">Reportable grade bands only · '+n+' of '+total+' valid responses</p>':'';
+ return '<div class="cw-response-depth">'+coverage+
  '<div class="cw-response-bar" aria-hidden="true">'+breakdown.map((r,i)=>'<span class="cw-response-segment cw-response-'+i+'" style="width:'+r.percentage+'%"></span>').join('')+'</div>'+
  '<div class="cw-response-labels" aria-label="Fall 2026 response distribution">'+breakdown.map((r,i)=>'<div class="cw-response-label"><span class="cw-response-number"><i class="cw-response-dot cw-response-'+i+'" aria-hidden="true"></i>'+pct(r.percentage)+'</span><span>'+esc(r.label)+'</span></div>').join('')+'</div></div>';
 }
@@ -53,14 +55,14 @@ export function renderBoardClimate(){
  ['g612Belong','g35Excited','g612Interested','g35TeacherRespect','g612TeacherRespect','g35Trusted'])+
  section('FACULTY VOICE','A Culture of Professional Growth','Faculty celebrate professional support and respectful relationships.',
  ['fRespect','fStudentSupport'])+
- section('CAREGIVER VOICE','Welcoming Our Community','Caregivers report strong relationships with the school and opportunities for their children.',
+ section('CAREGIVER VOICE','Welcoming Our Community','Caregivers report strong relationships with the school and opportunities for their children. Headline percentages use the full Board extract; response bars use the labelled reportable grade bands.',
  ['cBelong','cChildSafe','cActivities'])+
  '<section class="cw-section cw-trends"><div class="cw-section-heading"><div><span class="eyebrow">GROWTH OVER TIME</span><h2>Positive Momentum</h2>'+
  '<p>Tracking the same survey statement across comparable survey windows; these are repeated snapshots, not matched individuals.</p></div></div>'+
  '<div class="cw-trend-grid">'+['g35Belong','g612Trusted','g612Interested','fGrowth'].map(trend).join('')+'</div></section>'+
  '<details class="cw-method"><summary>Survey methodology & interpretation <span aria-hidden="true">+</span></summary>'+
  '<div><p><strong>Source:</strong> '+esc(CLIMATE_SOURCE)+'. Source export supplied 4 November 2026. Figures are drawn from exact items, not a composite wellbeing index.</p>'+
- '<p><strong>Calculation:</strong> Percent answering Somewhat Agree or Strongly Agree among valid four-point-scale responses. Each email is counted once per question/window. Duplicate answers with conflicting sentiment, unexpected response scales, and blanks are excluded rather than guessed. Percentages rounded to one decimal place; separately rounded categories can differ from the headline by 0.1 percentage points. Four-way response breakdowns use Fall 2026 counts for the same item and respondent cohort where these reconcile exactly with the Board totals. Faculty and caregiver category counts are not available for the matching Board cohorts and are not estimated.</p>'+
+ '<p><strong>Calculation:</strong> Percent answering Somewhat Agree or Strongly Agree among valid four-point-scale responses. Each email is counted once per question/window. Duplicate answers with conflicting sentiment, unexpected response scales, and blanks are excluded rather than guessed. Percentages rounded to one decimal place; separately rounded categories can differ from the headline by 0.1 percentage points. Four-way response breakdowns use Fall 2026 counts for the same item. Student and faculty breakdowns reconcile exactly with the original Board extract. Caregiver breakdowns use the available reportable single-grade-band responses only; the labelled subset denominators can differ from the full-cohort headline. Excluded or unavailable responses are not estimated.</p>'+
  '<p><strong>Comparability:</strong> Grades 3–5 and 6–12 use distinct question wording and are not combined. Faculty and caregiver items are separate perceptions, not direct measures of student wellbeing. Fall 2025 caregiver trend comparisons are excluded because of mixed answer scales. The anomalous Fall 2025 G3–5 trusted-adult item is not included in trend reporting.</p>'+
  '<p><strong>Coverage:</strong> Fall 2026 includes 211 unique G3–5 student respondents, 339 G6–12 student respondents, 65 faculty and 93 caregivers in this extract. Item denominators may be smaller. Without confirmed eligible populations these are response counts, not participation rates.</p>'+
  '<p><strong>Interpretation:</strong> This curated Board view intentionally highlights favourable results; it is not a complete climate audit. Please consult the full confidential analysis for emerging concerns and follow-up priorities. Comparisons across survey windows involve different respondent cohorts; movement is descriptive, not statistically tested.</p>'+
