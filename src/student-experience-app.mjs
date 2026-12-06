@@ -60,6 +60,7 @@ import {boardWindowFor,BOARD_DATA} from './board-map-data.mjs';
 import {parseBoardHash} from './board-map-links.mjs?v=20261031dp-default1';
 import {EXPLORER_DEFAULTS,leaderExplorerModel,renderLeaderStudentExplorer,leaderExplorerExportRows} from './leader-student-explorer.mjs?v=20261117subjectgrade1';
 import {exportCsv,visibleDashboardCsv} from './dashboard-export.mjs?v=20261113export1';
+import {learnerPdfButton,buildLearnerPdfModel,openLearnerPdf} from './learner-pdf-export.mjs?v=20261207profile1';
 const DATA=applyFacultyDemo(generateDemoData()),RECORDS=createExperienceRecords(DATA.students),
  ACADEMIC_RECORDS=createAcademicDemoRecords(DATA.students),
  MAIA_RECORDS=createMaiaDemoRecords(DATA.students),
@@ -508,7 +509,7 @@ function learnerProfile(s,studentRole=false){
  const math=issued?.subjects.find(x=>x.subject==='Mathematics'||x.subject==='Early Mathematics')||null;
  const n=gradeNumber(s.grade);
  const mapApplicable=n>=3&&n<=10;
- const profileStart=studentRole?'':'<div class="row-between"><button class="back" data-action="back">← Back to my students</button></div>';
+ const profileStart=studentRole?'':'<div class="row-between"><button class="back" data-action="back">← Back to my students</button>'+learnerPdfButton('faculty')+'</div>';
  const header='<div class="profile-head">'+renderStudentPhoto(s,'profile')+
   '<div><div class="eyebrow">'+(studentRole?'MY LEARNING PROFILE':'WHOLE LEARNER PROFILE')+'</div>'+
   '<h1>'+safe(s.name)+'</h1><p>'+safe(s.grade)+' · '+safe(s.classId)+' · '+safe(s.campus)+'</p>'+
@@ -678,6 +679,7 @@ function leader(){
  if(state.leaderSection==='journeys'&&!group.some(s=>gradeNumber(s.grade)>=3&&gradeNumber(s.grade)<=10))
   state.leaderSection='follow-up';
  if(leaderPerson)return heading('Leadership Overview','Read-only evidence for leadership review.')+
+  '<div class="learner-pdf-profile-actions">'+learnerPdfButton('leader')+'</div>'+
   renderLeaderLearnerEvidence({student:leaderPerson,data:DATA,academic:ACADEMIC_RECORDS,
    records:RECORDS,window:state.window,
    returnLabel:leaderReturnContext?.label||'division review',
@@ -949,7 +951,7 @@ function sss(){
  if(state.sssStudentId){
   const student=DATA.userIndex.get(state.sssStudentId),record=SSS_RECORDS.get(state.sssStudentId);
   const entries=supportEntries();
-  return banner+renderSSSStudentProfile({
+  return banner+'<div class="learner-pdf-profile-actions">'+learnerPdfButton('sss')+'</div>'+renderSSSStudentProfile({
    data:DATA,academicRecords:ACADEMIC_RECORDS,experienceRecords:RECORDS,
    sssRecords:SSS_RECORDS,studentId:state.sssStudentId,
    reportYear:state.academicReportYear,academicOpen:state.sssAcademicOpen,
@@ -1275,6 +1277,15 @@ root.addEventListener('keydown',e=>{
  if(e.key==='Escape'){hideBoardFloat();if(pinnedChartKey)unpinChartPoint()}
 });
 root.addEventListener('click',e=>{
+ const pdf=e.target.closest('[data-learner-pdf]');
+ if(pdf){
+  let allowedStudents=[],student=null,actor='';
+  if(state.role==='faculty'){allowedStudents=ownStudents();student=allowedStudents.find(s=>s.id===state.studentId);actor=teacher().name+' (demo)';}
+  if(state.role==='leader'&&!state.leaderCpomsOpen){allowedStudents=state.leaderExplorerOpen?leaderExplorerModel({data:DATA,academic:ACADEMIC_RECORDS,experience:RECORDS,filters:explorerFilters()}).rows.map(row=>row.student):leaderDirectoryScope();student=allowedStudents.find(s=>s.id===state.leaderStudentId);}
+  if(state.role==='sss'){allowedStudents=DATA.students.filter(s=>SSS_RECORDS.has(s.id));student=allowedStudents.find(s=>s.id===state.sssStudentId);}
+  const model=buildLearnerPdfModel({role:state.role,student,allowedStudents,data:DATA,academic:ACADEMIC_RECORDS,experience:RECORDS,actor});
+  if(model)openLearnerPdf(model,{returnFocus:pdf});return;
+ }
  const download=e.target.closest('[data-export-dashboard]');
  if(download){const table=state.role==='leader'&&state.leaderExplorerOpen&&!state.leaderStudentId?
   leaderExplorerExportRows({data:DATA,academic:ACADEMIC_RECORDS,experience:RECORDS,filters:explorerFilters()}):null;

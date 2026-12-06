@@ -1,0 +1,7 @@
+# Learner Profile PDF export — 7 December 2026
+
+Open an individual learner in Faculty, Leaders (including Student Explorer) or Student Support Services, then choose **Export PDF**. The quick, detailed and MTSS presets select relevant sections; checkboxes customise the report. The isolated preview uses A4 portrait print CSS, AISG colours and the bundled school logo. Choose **Print / Save as PDF** and use the browser's print dialog. The browser controls the filename, destination, page numbering and print settings. For best results use A4, scale 100%, and disable browser headers/footers if unwanted.
+
+The public GitHub Pages version uses only generated fictional learner IDs and records. The feature checks the same student scope as the current profile, does not export class lists, excludes student/Board workspaces and does not include CPOMS, safeguarding, raw survey answers, SSS case notes or photos. There is no external PDF service and no new persistence. Demo role labels are not authenticated identities. Behaviour/SEL is not linked to individual demo learners and is intentionally excluded. The production SharePoint integration must independently enforce student and field-level permissions on the underlying data, use verified actor identity and log export events; do not import real records into the public demo. Blank reflection space is for offline use only.
+
+Tests: `tests/learner-pdf-export.test.mjs`. Existing CSV export is unchanged.
