@@ -1954,7 +1954,7 @@ root.addEventListener('change',e=>{
  if(ex&&state.role==='leader'&&state.leaderExplorerOpen){
   const field=ex.dataset.explorerFilter;if(!Object.hasOwn(EXPLORER_DEFAULTS,field))return;
   const f=explorerFilters();f[field]=ex.value;
-  if(field==='division'){f.grade='All';f.classId='';f.teacher='all';f.subject='all';f.strand='';if(f.division==='Elementary'&&f.gradeFilter.startsWith('numeric-')||f.division==='Secondary'&&['emerging','developing'].includes(f.gradeFilter))f.gradeFilter='all'}
+  if(field==='division'){f.grade='All';f.classId='';f.teacher='all';f.subject='all';f.strand='';if(f.division==='Elementary'&&f.gradeFilter.startsWith('numeric-')||['Secondary','MYP','DP'].includes(f.division)&&['emerging','developing'].includes(f.gradeFilter))f.gradeFilter='all'}
   if(field==='grade'){f.classId='';f.teacher='all';f.subject='all';f.strand='';if(f.grade!=='All'&&(gradeNumber(f.grade)<=5&&f.gradeFilter.startsWith('numeric-')||gradeNumber(f.grade)>=6&&['emerging','developing'].includes(f.gradeFilter)))f.gradeFilter='all'}
   if(field==='teacher'||field==='classId'||field==='mapTest')f.strand='';
     render();root.querySelector('[data-explorer-filter="'+field+'"]')?.focus?.({preventScroll:true});return;
