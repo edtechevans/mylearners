@@ -35,11 +35,20 @@ const teacherFor=(data,c)=>data.teachers.find(t=>t.id===c?.teacherId);
 const isActiveEal=x=>['e1','e2','i3','i4','a5'].includes(x);
 const isMonitoredEal=x=>x==='monitor-y1'||x==='monitor-y2';
 const cleanFilter=(filters={})=>({...EXPLORER_DEFAULTS,...filters});
-const validSort=(value,subjects)=>['name','grade','class','teacher','attendance','subject',
+const validSort=(value,subjects)=>['name','grade','class','teacher','attendance','subject','schoolSubjects',
  'map:Reading','map:Mathematics','map:Language Usage','mapBand','strandRit','strandBand'].includes(value)||
  (String(value||'').startsWith('report:')&&subjects.includes(String(value).slice(7)));
 const activeBand=(value,band)=>band==='both'?['low','low-average'].includes(value):band==='all'||value===band;
 const reportFor=(academic,id)=>facultyDemoReport(academicFor(academic,id));
+const numericSubjectGrade=item=>{
+ const n=Number(item?.value);
+ return Number.isInteger(n)&&n>=1&&n<=7?n:null;
+};
+const subjectGradeTotal=report=>{
+ if(report?.scale!=='1–7')return {total:null,count:0};
+ const grades=(report.subjects||[]).map(numericSubjectGrade).filter(n=>n!==null);
+ return {total:grades.length?grades.reduce((sum,n)=>sum+n,0):null,count:grades.length};
+};
 const gradeLabel=g=>g==='K'?'Kindergarten':g;
 const shortMapSubject=subject=>subject==='Mathematics'?'Math':subject==='Language Usage'?'Language':subject;
 const shortDescriptor=value=>({Emerging:'Emerg.',Developing:'Dev.',Applying:'Apply',Extending:'Extend'})[value]||value;
@@ -108,7 +117,7 @@ export function leaderExplorerModel({data,academic,experience,filters={}}){
   const e=experienceFor(experience,student.id,'engagement')?.value??null;
   const b=experienceFor(experience,student.id,'belonging')?.value??null;
   return {student,teacher,report,reportItem,map,focus,goal,goalHits,allGoalHits,bandHits,allBandHits,
-   support,attendance,engagementBand:experienceBand(e),belongingBand:experienceBand(b)};
+   support,attendance,subjectGradeTotal:subjectGradeTotal(report),engagementBand:experienceBand(e),belongingBand:experienceBand(b)};
  });
  const rows=mapped.filter(row=>{
   if(query&&![row.student.name,row.student.id,row.student.grade,row.student.classId,row.teacher?.name]
@@ -119,9 +128,9 @@ export function leaderExplorerModel({data,academic,experience,filters={}}){
    const match=subjects.some(item=>{
     if(f.gradeFilter==='missing')return item.value==null||String(item.value).trim()==='';
     if(row.report?.scale==='1–7'){
-     const n=Number(item.value);
-     return Number.isInteger(n)&&n>=1&&n<=7&&
-      (f.gradeFilter==='numeric-2'&&n<=2||f.gradeFilter==='numeric-3'&&n<=3);
+     const n=numericSubjectGrade(item);
+     return n!==null&&
+      (f.gradeFilter==='numeric-1'&&n<=1||f.gradeFilter==='numeric-2'&&n<=2||f.gradeFilter==='numeric-3'&&n<=3);
     }
     return f.gradeFilter==='emerging'&&item.value==='Emerging'||
      f.gradeFilter==='developing'&&item.value==='Developing';
@@ -146,6 +155,7 @@ export function leaderExplorerModel({data,academic,experience,filters={}}){
   if(key==='class')return row.student.classId;
   if(key==='teacher')return row.teacher?.name||null;
   if(key==='attendance')return row.attendance;
+  if(key==='schoolSubjects')return row.subjectGradeTotal.total;
   if(key==='subject')return row.reportItem?.value==null?null:row.report?.scale==='1–7'?Number(row.reportItem.value):row.reportItem.value;
   if(key.startsWith('report:')){
    const item=row.report?.subjects.find(entry=>entry.subject===key.slice(7));
@@ -193,9 +203,11 @@ const COMPACT_SUBJECT_LABELS=Object.freeze({
  'Physical & Health Education':'PHE','Arts / Elective':'Arts',
  'Design':'Design'
 });
-function schoolSubjectsCell(row){
+function schoolSubjectsCell(row,showTotal=false){
  if(!row.report?.subjects.length)return '<span class="explorer-empty">No subject evidence</span>';
- return '<div class="explorer-subject-chip-list" aria-label="Subject grades for '+s(row.student.name)+'">'+
+ const {total,count}=row.subjectGradeTotal;
+ const summary=total===null?'':'Total: '+total+' · '+count+' graded subjects';
+ return '<div class="explorer-subject-chip-list" aria-label="Subject grades for '+s(row.student.name+(summary?' · '+summary:''))+'">'+
   row.report.subjects.map(item=>{
    const band=reportGradeBand(item.value,row.report.scale);
    const value=shortDescriptor(String(item.value??'—'));
@@ -203,7 +215,7 @@ function schoolSubjectsCell(row){
    return '<span class="explorer-subject-chip '+(band?'evidence-heat '+s(band):'explorer-descriptor')+
      '" title="'+s(item.subject+' · '+String(item.value??'Not assessed')+(item.provisional?' · provisional best fit':''))+'">'+
     '<span>'+s(label)+'</span><strong>'+s(value)+mypBestFitMarker(item)+'</strong></span>';
-  }).join('')+'</div>';
+  }).join('')+'</div>'+(showTotal&&summary?'<small class="explorer-grade-total" title="Sum of available numeric subject grades; compare learners with similar subject counts.">'+s(summary)+'</small>':'');
 }
 function schoolMapCell(row){
  const tests=row.allBandHits;
@@ -238,7 +250,7 @@ function evidenceCell(row,column,ctx){
  const student=row.student,kind=column.kind;
  if(kind==='attendance')return '<strong class="explorer-attendance">'+(row.attendance==null?'—':s(row.attendance)+'%')+'</strong>';
  if(kind==='report')return reportCell(row,column.subject);
- if(kind==='schoolSubjects')return schoolSubjectsCell(row);
+ if(kind==='schoolSubjects')return schoolSubjectsCell(row,ctx.sort==='schoolSubjects');
  if(kind==='mapSummary')return schoolMapCell(row);
  if(kind==='mapRit')return renderMapRitCell(ctx.data.map[student.id]||[],column.subject,student.id)
   .replaceAll('data-student=','data-explorer-student=').replaceAll('<button ', '<button tabindex="-1" ');
@@ -291,11 +303,13 @@ export function renderLeaderStudentExplorer({data,academic,experience,maia,filte
  const showMapBand=f.band!=='all'||(f.mapTest!=='all'&&model.grade!=='All');
  const showStrand=f.strandBand!=='all'||!!model.goalName;
  const sortButton=(key,label)=>'<button type="button" class="explorer-sort" data-explorer-sort="'+s(key)+
-  '" aria-label="Sort by '+s(label)+'" aria-pressed="'+(model.sort===key)+'">'+s(label)+
+  '" aria-label="Sort by '+s(key==='schoolSubjects'?'total subject grade score':label)+'"'+
+  (key==='schoolSubjects'?' title="Sort by the sum of all available numeric subject grades (MYP/DP). Compare like subject counts."':'')+
+  ' aria-pressed="'+(model.sort===key)+'">'+s(label)+
   '<span aria-hidden="true">'+(model.sort===key?(model.direction===1?' ↑':' ↓'):' ↕')+'</span></button>';
  const rows=model.shown.map((row,index)=>{
   const cells=columns.map(c=>'<td data-explorer-col="'+s(c.kind)+'">'+
-   evidenceCell(row,c,{data,academic,experience,maia})+'</td>').join('');
+   evidenceCell(row,c,{data,academic,experience,maia,sort:model.sort})+'</td>').join('');
   const bandMarkup=showMapBand?'<td data-explorer-col="mapBand">'+bandMatchesCell(row,f)+'</td>':'';
   const strandMarkup=showStrand?'<td data-explorer-col="strand">'+strandMatchesCell(row)+'</td>':'';
   return '<tr><th scope="row"><span class="faculty-learner-entry">'+
@@ -313,7 +327,7 @@ export function renderLeaderStudentExplorer({data,academic,experience,maia,filte
  const bandChoices=[['all','All percentile bands'],['both','Low + Low Average'],
   ...MAP_RIT_BANDS.map(b=>[b.key,b.label+' · P'+b.from+'–'+b.to])];
  const headerChoices=[['name','Learner'],['grade','Grade'],['class','Class'],['teacher','Teacher'],
-  ['attendance','Attendance'],['subject','Selected subject'],
+  ['attendance','Attendance'],['schoolSubjects','Total subject grade score (MYP/DP)'],['subject','Selected subject'],
   ...columns.filter(c=>c.kind==='report').map(c=>['report:'+c.subject,c.subject]),
   ...MAP_RIT_SUBJECTS.map(test=>['map:'+test,'MAP '+test+' RIT']),
   ['mapBand','MAP achievement band'],['strandRit','Strand RIT'],['strandBand','Strand descriptor']];
@@ -321,7 +335,7 @@ export function renderLeaderStudentExplorer({data,academic,experience,maia,filte
   if(key==='division')return f.division;
   if(key==='grade')return f.grade;
   if(key==='subject')return 'Subject: '+f.subject;
-  if(key==='gradeFilter')return 'Subject grades: '+({'numeric-3':'3 or below','numeric-2':'2 or below',emerging:'Emerging',developing:'Developing',missing:'Missing result'}[f.gradeFilter]||f.gradeFilter);
+  if(key==='gradeFilter')return 'Subject grades: '+({'numeric-3':'3 or below','numeric-2':'2 or below','numeric-1':'1 or below',emerging:'Emerging',developing:'Developing',missing:'Missing result'}[f.gradeFilter]||f.gradeFilter);
   if(key==='mapTest')return 'MAP '+f.mapTest;
   if(key==='band')return 'MAP band: '+f.band;
   if(key==='strandBand')return 'Strand band: '+f.strandBand;
@@ -336,7 +350,7 @@ export function renderLeaderStudentExplorer({data,academic,experience,maia,filte
  const isSecondary=model.division==='Secondary'||model.grade!=='All'&&gradeNumber(model.grade)>=6;
  const isElementary=model.division==='Elementary'||model.grade!=='All'&&gradeNumber(model.grade)<=5;
  const gradeFilterChoices=[['all','All subject results'],
-  ...(!isElementary?[['numeric-3','3 or below (MYP/DP)'],['numeric-2','2 or below (MYP/DP)']]:[]),
+  ...(!isElementary?[['numeric-3','3 or below (MYP/DP)'],['numeric-2','2 or below (MYP/DP)'],['numeric-1','1 or below (MYP/DP)']]:[]),
   ...(!isSecondary?[['emerging','Emerging (Elementary)'],['developing','Developing (Elementary)']]:[]),
   ['missing','Missing subject result']];
  return '<section id="leader-student-explorer" class="leader-student-explorer roster-daily" aria-label="Leaders Student Explorer">'+
