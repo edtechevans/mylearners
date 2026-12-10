@@ -240,3 +240,32 @@ test('Grade 1 threshold matches any or selected numeric subject, never Elementar
  const html=renderLeaderStudentExplorer({data,academic,experience,maia,filters:{gradeFilter:'numeric-1'}});
  assert.match(html,/<option value="numeric-1" selected>1 or below \(MYP\/DP\)<\/option>/);
 });
+
+
+test('MYP and DP programme scopes partition Secondary and narrow grade, class, teacher and CSV choices',()=>{
+ const secondary=model({division:'Secondary'});
+ const myp=model({division:'MYP'});
+ const dp=model({division:'DP'});
+ const check=(r,grades)=>grades.includes(r.grade);
+ const mypGrades=['G6','G7','G8','G9','G10'],dpGrades=['G11','G12'];
+ for(const [scope,result,grades] of [['MYP',myp,mypGrades],['DP',dp,dpGrades]]){
+  assert.ok(result.total>0);
+  assert.ok(result.rows.every(r=>r.student.division==='Secondary'&&check(r.student,grades)));
+  assert.ok(result.classes.every(c=>c.division==='Secondary'&&check(c,grades)));
+  assert.deepEqual(result.grades,grades);
+  assert.ok(result.teachers.every(t=>result.classes.some(c=>t.classIds.includes(c.id))));
+  const filters={division:scope,gradeFilter:'numeric-1',sort:'schoolSubjects'};
+  const filtered=model(filters);
+  assert.ok(filtered.rows.every(r=>check(r.student,grades)&&r.report.subjects.some(s=>Number(s.value)===1)));
+  const csv=leaderExplorerExportRows({data,academic,experience,filters});
+  assert.equal(csv.count,filtered.total);
+  assert.deepEqual(csv.rows.map(row=>row[1]),filtered.rows.map(row=>row.student.id));
+  const html=renderLeaderStudentExplorer({data,academic,experience,maia,filters});
+  assert.match(html,new RegExp('<option value="'+scope+'" selected>'));
+  assert.doesNotMatch(html,/Emerging \(Elementary\)/);
+ }
+ assert.equal(myp.total+dp.total,secondary.total);
+ assert.equal(model({division:'MYP',grade:'G11'}).grade,'All');
+ assert.equal(model({division:'DP',grade:'G10'}).grade,'All');
+ assert.equal(model({division:'DP',grade:'G11'}).grade,'G11');
+});
