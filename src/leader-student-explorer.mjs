@@ -35,6 +35,13 @@ const teacherFor=(data,c)=>data.teachers.find(t=>t.id===c?.teacherId);
 const isActiveEal=x=>['e1','e2','i3','i4','a5'].includes(x);
 const isMonitoredEal=x=>x==='monitor-y1'||x==='monitor-y2';
 const cleanFilter=(filters={})=>({...EXPLORER_DEFAULTS,...filters});
+// Programme scopes follow the same G6–10 MYP / G11–12 DP split as academic reports.
+const matchesDivision=(entry,division)=>{
+ const n=gradeNumber(entry.grade);
+ if(division==='MYP')return entry.division==='Secondary'&&n>=6&&n<=10;
+ if(division==='DP')return entry.division==='Secondary'&&n>=11&&n<=12;
+ return division==='All'||entry.division===division;
+};
 const validSort=(value,subjects)=>['name','grade','class','teacher','attendance','subject','schoolSubjects',
  'map:Reading','map:Mathematics','map:Language Usage','mapBand','strandRit','strandBand'].includes(value)||
  (String(value||'').startsWith('report:')&&subjects.includes(String(value).slice(7)));
@@ -76,18 +83,18 @@ export function explorerActiveFilters(filters={}){
 
 export function leaderExplorerModel({data,academic,experience,filters={}}){
  const f=cleanFilter(filters);
- const division=['All','Elementary','Secondary'].includes(f.division)?f.division:'All';
- const grade=GRADES.includes(f.grade)&&(division==='All'||(gradeNumber(f.grade)<=5?'Elementary':'Secondary')===division)?f.grade:'All';
- const classes=data.classes.filter(c=>(division==='All'||c.division===division)&&
+ const division=['All','Elementary','Secondary','MYP','DP'].includes(f.division)?f.division:'All';
+ const grade=GRADES.includes(f.grade)&&matchesDivision({grade:f.grade,division:gradeNumber(f.grade)<=5?'Elementary':'Secondary'},division)?f.grade:'All';
+ const classes=data.classes.filter(c=>matchesDivision(c,division)&&
   (grade==='All'||c.grade===grade));
  const teachers=data.teachers.filter(t=>classes.some(c=>t.classIds.includes(c.id)))
   .sort((a,b)=>a.name.localeCompare(b.name));
- const availableGrades=GRADES.filter(g=>data.classes.some(c=>c.grade===g&&(division==='All'||c.division===division)));
+ const availableGrades=GRADES.filter(g=>data.classes.some(c=>c.grade===g&&matchesDivision(c,division)));
  const mapTest=MAP_RIT_SUBJECTS.includes(f.mapTest)?f.mapTest:'all';
  const availableSubjects=[...new Set(classes.flatMap(c=>c.studentIds)
   .map(id=>reportFor(academic,id)).filter(Boolean).flatMap(r=>r.subjects.map(x=>x.subject)))].sort();
  const candidateStudents=data.students.filter(student=>
-  (division==='All'||student.division===division)&&
+  matchesDivision(student,division)&&
   (grade==='All'||student.grade===grade)&&
   (!f.classId||student.classId===f.classId)&&
   (f.teacher==='all'||data.teachers.some(t=>t.id===f.teacher&&t.classIds.includes(student.classId))));
@@ -275,7 +282,7 @@ function evidenceCell(row,column,ctx){
  */
 export function explorerColumns({grade='All',division='All',data}){
  const relevant=grade!=='All'?[grade]:GRADES.filter(g=>
-  data.students.some(student=>student.grade===g&&(division==='All'||student.division===division)));
+  data.students.some(student=>student.grade===g&&matchesDivision(student,division)));
  const reportSubjects=[...new Set(relevant.flatMap(reportSubjectsFor))];
  const subjectColumns=reportSubjects.map(subject=>({
   kind:'report',id:'report:'+subject,label:subject,subject
@@ -332,7 +339,7 @@ export function renderLeaderStudentExplorer({data,academic,experience,maia,filte
   ...MAP_RIT_SUBJECTS.map(test=>['map:'+test,'MAP '+test+' RIT']),
   ['mapBand','MAP achievement band'],['strandRit','Strand RIT'],['strandBand','Strand descriptor']];
  const activeNames=active.map(key=>{
-  if(key==='division')return f.division;
+  if(key==='division')return f.division==='MYP'?'MYP (Grades 6–10)':f.division==='DP'?'DP (Grades 11–12)':f.division;
   if(key==='grade')return f.grade;
   if(key==='subject')return 'Subject: '+f.subject;
   if(key==='gradeFilter')return 'Subject grades: '+({'numeric-3':'3 or below','numeric-2':'2 or below','numeric-1':'1 or below',emerging:'Emerging',developing:'Developing',missing:'Missing result'}[f.gradeFilter]||f.gradeFilter);
@@ -347,7 +354,7 @@ export function renderLeaderStudentExplorer({data,academic,experience,maia,filte
   return key;
  });
  const gradeChoices=[['All','All grades'],...model.grades.map(g=>[g,gradeLabel(g)])];
- const isSecondary=model.division==='Secondary'||model.grade!=='All'&&gradeNumber(model.grade)>=6;
+ const isSecondary=['Secondary','MYP','DP'].includes(model.division)||model.grade!=='All'&&gradeNumber(model.grade)>=6;
  const isElementary=model.division==='Elementary'||model.grade!=='All'&&gradeNumber(model.grade)<=5;
  const gradeFilterChoices=[['all','All subject results'],
   ...(!isElementary?[['numeric-3','3 or below (MYP/DP)'],['numeric-2','2 or below (MYP/DP)'],['numeric-1','1 or below (MYP/DP)']]:[]),
@@ -357,7 +364,7 @@ export function renderLeaderStudentExplorer({data,academic,experience,maia,filte
   '<div class="explorer-toolbar" aria-label="Student Explorer search and filters">'+
    '<label class="explorer-field explorer-search"><span>Find student</span>'+
     '<input type="search" data-explorer-search value="'+s(f.query)+'" placeholder="Search name, ID or class" aria-label="Find student"></label>'+
-   select('Division','division',[['All','Whole school'],['Elementary','Elementary'],['Secondary','Secondary']],f.division)+
+   select('Division / programme','division',[['All','Whole school'],['Elementary','Elementary'],['Secondary','Secondary'],['MYP','MYP (Grades 6–10)'],['DP','DP (Grades 11–12)']],model.division)+
    select('Grade','grade',gradeChoices,model.grade)+
    select('Subject results','gradeFilter',gradeFilterChoices,f.gradeFilter)+
    '<button type="button" class="explorer-secondary explorer-filters-toggle" data-explorer-toggle-filters aria-expanded="'+
@@ -419,7 +426,7 @@ export function leaderExplorerExportRows({data,academic,experience,filters={}}){
  const model=leaderExplorerModel({data,academic,experience,filters});
  const subjectCols=model.grade==='All'?
   [...new Set(GRADES.filter(g=>data.students.some(student=>
-   student.grade===g&&(model.division==='All'||student.division===model.division)))
+   student.grade===g&&matchesDivision(student,model.division)))
    .flatMap(reportSubjectsFor))].map(subject=>({subject})):
   explorerColumns({grade:model.grade,division:model.division,data}).filter(c=>c.kind==='report');
  const cols=['Student','Demo ID','Division','Grade','Class','Teacher','Subject','Subject result','Attendance %',
