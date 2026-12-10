@@ -210,3 +210,33 @@ test('CSV encodes quoted values and prevents spreadsheet formula injection',()=>
  assert.match(csv,/"A, B","'=1\+1"/);
  assert.match(csv,/"X ""Y""","safe"/);
 });
+
+
+test('Leadership total subject grades sort ascending and descending with nonnumeric reports last',()=>{
+ const total=row=>{
+  if(row.report?.scale!=='1–7')return null;
+  const grades=row.report.subjects.map(item=>Number(item.value)).filter(n=>Number.isInteger(n)&&n>=1&&n<=7);
+  return grades.length?grades.reduce((a,b)=>a+b,0):null;
+ };
+ for(const direction of ['asc','desc']){
+  const rows=model({sort:'schoolSubjects',direction}).rows;
+  const totals=rows.map(total);
+  const numeric=totals.filter(n=>n!==null);
+  assert.ok(numeric.length>0);
+  assert.deepEqual(totals,[...numeric.slice().sort((a,b)=>direction==='asc'?a-b:b-a),...totals.filter(n=>n===null)]);
+ }
+ const html=renderLeaderStudentExplorer({data,academic,experience,maia,filters:{sort:'schoolSubjects'}});
+ assert.match(html,/data-explorer-sort="schoolSubjects"/);
+ assert.match(html,/Total: [0-9]+ · [0-9]+ graded subjects/);
+});
+test('Grade 1 threshold matches any or selected numeric subject, never Elementary descriptors',()=>{
+ for(const subject of ['all','Mathematics']){
+  const base=model({division:'Secondary',subject});
+  const expected=base.rows.filter(r=>r.report?.scale==='1–7'&&(subject==='all'?r.report.subjects:[r.reportItem]).some(item=>Number(item?.value)===1));
+  const filtered=model({division:'Secondary',subject,gradeFilter:'numeric-1'});
+  assert.deepEqual(filtered.rows.map(r=>r.student.id),expected.map(r=>r.student.id));
+ }
+ assert.equal(model({division:'Elementary',gradeFilter:'numeric-1'}).total,0);
+ const html=renderLeaderStudentExplorer({data,academic,experience,maia,filters:{gradeFilter:'numeric-1'}});
+ assert.match(html,/<option value="numeric-1" selected>1 or below \(MYP\/DP\)<\/option>/);
+});
