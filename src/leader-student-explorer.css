@@ -416,3 +416,43 @@
  #app #leader-student-explorer .explorer-toolbar .explorer-field:has([data-explorer-filter="gradeFilter"]){grid-column:1 / 3}
  #app #leader-student-explorer .explorer-filters-toggle{grid-column:3;grid-row:3}
 }
+
+/* Dec 11: compact primary filters and visible course/teacher attribution */
+#app #leader-student-explorer .explorer-toolbar{grid-template-columns:minmax(150px,1.6fr) repeat(2,minmax(112px,1fr)) minmax(160px,1.5fr) minmax(130px,1fr) auto auto;align-items:end;gap:8px}
+#app #leader-student-explorer .explorer-filter-group{grid-column:1/-1;font-size:12px;margin:3px 0 0;color:#10324e}
+#app #leader-student-explorer .explorer-advanced-filter-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+#app #leader-student-explorer .explorer-table td[data-explorer-col="schoolSubjects"]{min-width:500px;width:500px;max-width:500px}
+#app #leader-student-explorer .explorer-subject-chip-list{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none;gap:5px;align-items:stretch}
+#app #leader-student-explorer .explorer-subject-chip.leader-course-tile{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;min-height:48px;padding:6px}
+#app #leader-student-explorer .explorer-subject-chip .leader-course-name{white-space:normal;overflow:visible;font-size:11px;line-height:1.2}
+#app .leader-course-teacher{display:block;font-size:10px;font-weight:600;line-height:1.3;white-space:normal;color:inherit;opacity:.92}
+#app #leader-student-explorer .explorer-subject-chip .leader-course-teacher{grid-column:1/-1}
+#app #leader-student-explorer .explorer-table .explorer-grade.leader-course-tile{height:auto;min-height:78px;display:flex;flex-direction:column;gap:4px;white-space:normal;text-align:center}
+#app #leader-student-explorer .explorer-grade .leader-course-name{font-size:11px;line-height:1.2}
+#app .leader-course-tile:focus-visible,#app .leader-profile-subject:focus-visible,#app .leader-report-subject:focus-visible{outline:3px solid #10324e;outline-offset:2px}
+#app .leader-insights{background:#fff;border:1px solid #dce5eb;border-radius:13px;padding:20px;margin-top:14px;color:#10324e}
+#app .leader-insights h2{margin:0 0 5px;font-size:24px}
+#app .leader-insights h3{margin:25px 0 4px;font-size:17px}
+#app .leader-insights p{margin:0 0 10px;color:#526b7b;font-size:12px;line-height:1.55}
+#app .insight-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#app .insight-demo{font-size:10px;font-weight:750;background:#eef3f6;padding:6px 9px;border-radius:5px}
+#app .insight-filters{display:grid;grid-template-columns:repeat(2,minmax(100px,1fr)) minmax(170px,1.7fr) minmax(150px,1.3fr) minmax(145px,1fr) auto;gap:9px;align-items:end;padding:12px 0}
+#app .insight-field{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:11px;font-weight:750}
+#app .insight-field select,#app .insight-filters button{height:36px;width:100%;min-width:0;border:1px solid #cbd9e2;border-radius:7px;background:#fff;color:#10324e;padding:6px;font:inherit;font-size:12px}
+#app .insight-filters button{cursor:pointer;font-weight:750}
+#app .insight-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:8px 0}
+#app .insight-metrics article{background:#f5f7f9;border:1px solid #dce5eb;border-radius:9px;padding:13px}
+#app .insight-metrics strong{display:block;font-size:25px;font-variant-numeric:tabular-nums;color:#10324e;margin-top:4px}
+#app .insight-metrics small{display:block;color:#526b7b;font-size:11px}
+#app .insight-scroll{overflow:auto;border:1px solid #dce5eb;border-radius:9px;max-height:520px}
+#app .insight-table{width:100%;border-collapse:collapse;font-size:12px;min-width:760px;text-align:left}
+#app .insight-table th,#app .insight-table td{padding:10px;border-bottom:1px solid #e6edf1;white-space:nowrap;font-variant-numeric:tabular-nums}
+#app .insight-table thead th{position:sticky;top:0;background:#eff4f7;z-index:1}
+#app .insight-mean{display:flex;align-items:center;gap:8px;min-width:105px}
+#app .insight-track{width:78px;height:7px;border-radius:9px;background:#e5eaee;display:inline-block;overflow:hidden}
+#app .insight-track i{display:block;background:#10324e;height:100%;border-radius:9px}
+#app .insight-band{display:inline-block;min-width:40px;text-align:center;border-radius:4px;padding:4px 6px;font-weight:750}
+#app .insight-band.b0{background:#a6373f;color:#fff}#app .insight-band.b1{background:#e4a15f;color:#142b32}#app .insight-band.b2{background:#a6bd88;color:#142b32}#app .insight-band.b3{background:#246b4f;color:#fff}
+#app .leader-insights .insight-note{margin:16px 0 0}
+@media(max-width:1150px){#app #leader-student-explorer .explorer-toolbar{grid-template-columns:repeat(4,minmax(0,1fr))}#app .insight-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){#app #leader-student-explorer .explorer-toolbar,#app #leader-student-explorer .explorer-advanced-filter-grid,#app .insight-filters,#app .insight-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#app #leader-student-explorer .explorer-toolbar .explorer-field:has([data-explorer-filter="gradeFilter"]){grid-column:auto}#app #leader-student-explorer .explorer-toolbar .explorer-count{grid-column:auto;grid-row:auto}#app #leader-student-explorer .explorer-toolbar .explorer-search{grid-column:1/-1}#app .leader-explorer-nav{flex-wrap:wrap}#app .leader-insights{padding:12px}}

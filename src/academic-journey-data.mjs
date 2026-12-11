@@ -17,6 +17,7 @@
  */
 import {hash,rng,clamp,gradeNumber,GRADES} from './data.mjs';
 import {MYP_CRITERIA,mypBestFit} from './myp-best-fit.mjs';
+import {demoCourseAssignment} from './leader-course-details.mjs';
 
 export const DEMO_REPORT_YEAR='2026–27';
 export const REPORT_PERIODS=Object.freeze([
@@ -117,11 +118,11 @@ function createWorkingReport(student){
  return {
   year:DEMO_REPORT_YEAR,end:2027,grade,framework,scale,
   issued:false,testing:true,simulated:true,
-  subjects:reportSubjectsFor(grade).map(subject=>
-   n>=6&&n<=10?createMypWorkingSubject(student,subject,framework):({
+  subjects:reportSubjectsFor(grade).map(subject=>({
+   ...(n>=6&&n<=10?createMypWorkingSubject(student,subject,framework):({
     subject,value:scale==='1–7'?testNumericGrade(student,subject):
      reportValue(student,subject,2027,grade),scale,framework
-   }))
+   })),...demoCourseAssignment(student,subject)}))
  };
 }
 /** The latest in-progress demonstration grade set; not a published report. */

@@ -20,7 +20,7 @@ import {renderMapJourneyCohort,renderMapJourneyProfile} from './map-journeys-vie
 import {JOURNEY_FALL_WINDOWS,JOURNEY_START_BANDS,JOURNEY_END_BANDS} from './map-journeys-data.mjs?v=20261111uxconsol1';
 import {LEADER_FOCUS_VALUES,LEADER_JOURNEY_PRESETS,leaderSectionForTarget,normalizeLeaderView,leaderSavedViewPayload,leaderApplySavedView} from './leader-view-preferences.mjs?v=20261111uxconsol1';
 import {renderLeaderSupportSection} from './leader-support-view.mjs';
-import {renderLeaderWholeSchool,renderLeaderDivisionDaily,renderLeaderLearnerEvidence,leaderAdvisoryClasses} from './leader-daily-workspaces.mjs?v=20261111uxconsol1';
+import {renderLeaderWholeSchool,renderLeaderDivisionDaily,renderLeaderLearnerEvidence,leaderAdvisoryClasses} from './leader-daily-workspaces.mjs?v=20261211courseinsights1';
 import {leaderReportSignalSummary} from './report-card-signals.mjs';
 import {demoTagsForStudent} from './learner-tags.mjs';
 import {matchesSupportStatus,SUPPORT_STATUS_FILTERS} from './learner-support-status.mjs';
@@ -39,11 +39,11 @@ import {experienceDialogContent} from './experience-explain-modal.mjs?v=20261030
 import {decorateEvidencePreviews,installEvidencePreviewController} from './evidence-previews.mjs?v=20261112scroll1';
 import {resolveEvidencePreview} from './evidence-preview-context.mjs?v=20261113workflow1';
 import {esc} from './v2-ui.mjs';
-import {createAcademicDemoRecords,academicFor,academicModesFor,latestAcademic,READING_LEVELS,facultyDemoReport} from './academic-journey-data.mjs?v=20261111schemas1';
+import {createAcademicDemoRecords,academicFor,academicModesFor,latestAcademic,READING_LEVELS,facultyDemoReport} from './academic-journey-data.mjs?v=20261211courseinsights1';
 import {quartileBand,formatIndex,experienceBand} from './faculty-bands.mjs?v=20261030wall2';
 import {leaderExperienceChange,leaderExperienceScale,leaderExperienceLegend,leaderExperienceBandLabel} from './leader-experience-bands.mjs';
 import {facultyRosterEvidenceColumns,reportGradeBand,hasLowReportGrade,mypBestFitMarker} from './report-card-signals.mjs?v=20261112mypstar1';
-import {renderLeaderReportFollowup} from './leader-report-followup.mjs?v=20261110daily1';
+import {renderLeaderReportFollowup} from './leader-report-followup.mjs?v=20261211courseinsights1';
 import {renderAcademicProfile,classAcademicCell} from './academic-journey-view.mjs?v=20261112subjects1';
 import {renderSubjectGradeTiles} from './subject-grade-tiles.mjs?v=20261112subjects1';
 import {everydayEvidenceForGrade,EVERYDAY_VIEW,FOCUSED_VIEW} from './faculty-everyday-columns.mjs?v=20261111mapui3';
@@ -58,7 +58,8 @@ import {renderDPSubjectPointDetails} from './board-dp-subjects.mjs';
 import {DP_RECORDS} from './board-dp-data.mjs?v=20261031dp-world1';
 import {boardWindowFor,BOARD_DATA} from './board-map-data.mjs';
 import {parseBoardHash} from './board-map-links.mjs?v=20261031dp-default1';
-import {EXPLORER_DEFAULTS,leaderExplorerModel,renderLeaderStudentExplorer,leaderExplorerExportRows} from './leader-student-explorer.mjs?v=20261117subjectgrade1';
+import {INSIGHT_DEFAULTS,renderLeaderAcademicInsights} from './leader-academic-insights.mjs';
+import {EXPLORER_DEFAULTS,leaderExplorerModel,renderLeaderStudentExplorer,leaderExplorerExportRows} from './leader-student-explorer.mjs?v=20261211courseinsights1';
 import {exportCsv,visibleDashboardCsv} from './dashboard-export.mjs?v=20261113export1';
 import {learnerPdfButton,buildLearnerPdfModel,openLearnerPdf} from './learner-pdf-export.mjs?v=20261207profile1';
 const DATA=applyFacultyDemo(generateDemoData()),RECORDS=createExperienceRecords(DATA.students),
@@ -121,7 +122,7 @@ const state={role:ROLE_IDS.includes(initialRole)?initialRole:'faculty',
  studentReportsOpen:false,studentWellbeingOpen:false,leaderAcademicOpen:false,leaderPatternsOpen:false,
   leaderSupportOpen:false,leaderReportQuery:'',leaderReportMultiple:false,leaderReportExpanded:false,leaderReportThreshold:3,leaderReportOpen:false,
   leaderStudentId:'',leaderReviewFilter:'all',leaderReviewExpanded:false,
-  leaderCpomsOpen:false,leaderCpomsFilters:{...CPOMS_FILTERS},leaderExplorerOpen:false,leaderExplorerFiltersOpen:false,leaderExplorerFilters:{...EXPLORER_DEFAULTS},
+  leaderInsightsOpen:false,leaderInsightsFilters:{...INSIGHT_DEFAULTS},leaderCpomsOpen:false,leaderCpomsFilters:{...CPOMS_FILTERS},leaderExplorerOpen:false,leaderExplorerFiltersOpen:false,leaderExplorerFilters:{...EXPLORER_DEFAULTS},
   leaderDirectoryDivision:'All',leaderDirectoryGrade:'All',leaderDirectoryStatus:'has-support',
   leaderDirectoryQuery:'',leaderDirectoryExpanded:false,
   leaderScreenerBand:'all',leaderScreenerGrade:'All',leaderScreenerExpanded:false,
@@ -665,9 +666,10 @@ function faculty(){
 
 const explorerFilters=()=>state.leaderExplorerFilters;
 const leaderViewNav=()=>'<nav class="leader-explorer-nav" aria-label="Leadership views">'+
- '<button type="button" data-leader-view="overview" aria-pressed="'+(!state.leaderExplorerOpen&&!state.leaderCpomsOpen)+'">Overview</button>'+
- '<button type="button" data-leader-view="explorer" aria-pressed="'+state.leaderExplorerOpen+'">Student Explorer</button>'+ '<button type="button" data-leader-view="cpoms" aria-pressed="'+state.leaderCpomsOpen+'">Behaviour &amp; SEL</button></nav>';
+ '<button type="button" data-leader-view="overview" aria-pressed="'+(!state.leaderExplorerOpen&&!state.leaderCpomsOpen&&!state.leaderInsightsOpen)+'">Overview</button>'+
+ '<button type="button" data-leader-view="explorer" aria-pressed="'+state.leaderExplorerOpen+'">Student Explorer</button>'+ '<button type="button" data-leader-view="insights" aria-pressed="'+state.leaderInsightsOpen+'">Academic Insights</button>'+ '<button type="button" data-leader-view="cpoms" aria-pressed="'+state.leaderCpomsOpen+'">Behaviour &amp; SEL</button></nav>';
 function leader(){
+ if(state.leaderInsightsOpen)return heading('Academic Insights','Explore course performance and grade distributions by teacher.')+leaderViewNav()+renderLeaderAcademicInsights({data:DATA,academic:ACADEMIC_RECORDS,filters:state.leaderInsightsFilters})+info();
  if(state.leaderCpomsOpen)return heading('Behaviour & SEL','Reporting patterns by division, grade, category and faculty.')+leaderViewNav()+renderLeaderCpoms(state.leaderCpomsFilters);
  const grades=GRADES;
  const divisions=state.division==='All'?['Elementary','Secondary']:[state.division];
@@ -1292,13 +1294,14 @@ root.addEventListener('click',e=>{
   exportCsv('my-learners-'+state.role+(table?'-student-explorer':'')+'.csv',table?[table.headers,...table.rows]:visibleDashboardCsv(root,ROLE_DISPLAY[state.role]));return;}
  if(state.role==='leader'){
   const nav=e.target.closest('[data-leader-view]');
-  if(nav){if(nav.dataset.leaderView!=='cpoms')clearCpomsData();state.leaderCpomsOpen=nav.dataset.leaderView==='cpoms';state.leaderExplorerOpen=nav.dataset.leaderView==='explorer';state.leaderStudentId='';render();globalThis.window?.scrollTo?.(0,0);return}
+  if(nav){if(nav.dataset.leaderView!=='cpoms')clearCpomsData();state.leaderCpomsOpen=nav.dataset.leaderView==='cpoms';state.leaderExplorerOpen=nav.dataset.leaderView==='explorer';state.leaderInsightsOpen=nav.dataset.leaderView==='insights';state.leaderStudentId='';render();globalThis.window?.scrollTo?.(0,0);return}
   if(state.leaderCpomsOpen){
    if(e.target.closest('[data-cpoms-clear]')){clearCpomsData();state.leaderCpomsFilters={...CPOMS_FILTERS};render();return;}
    const grade=e.target.closest('[data-cpoms-grade]');
    if(grade){state.leaderCpomsFilters=updateCpomsFilters(state.leaderCpomsFilters,'grade',grade.dataset.cpomsGrade);render();root.querySelector('[data-cpoms-grade="'+grade.dataset.cpomsGrade+'"]')?.focus?.({preventScroll:true});return;}
    if(e.target.closest('[data-cpoms-reset]')){state.leaderCpomsFilters={...CPOMS_FILTERS};render();root.querySelector('[data-cpoms-reset]')?.focus?.({preventScroll:true});return;}
   }
+  if(state.leaderInsightsOpen&&e.target.closest('[data-leader-insights-reset]')){state.leaderInsightsFilters={...INSIGHT_DEFAULTS};render();return;}
   if(state.leaderExplorerOpen){
     if(e.target.closest('[data-explorer-toggle-filters]')){
     state.leaderExplorerFiltersOpen=!state.leaderExplorerFiltersOpen;render();
@@ -1950,12 +1953,14 @@ root.addEventListener('change',e=>{
  if(file&&state.role==='leader'&&state.leaderCpomsOpen){const picked=file.files?.[0];if(!picked)return;clearCpomsData();picked.text().then(raw=>{if(state.role!=='leader'||!state.leaderCpomsOpen)return;try{loadCpomsData(JSON.parse(raw));state.leaderCpomsFilters={...CPOMS_FILTERS};}catch(err){setCpomsError(err.message);}render();}).catch(()=>{setCpomsError('Unable to read reporting file.');render();});return;}
  const cp=e.target.closest?.('[data-cpoms-filter]');
  if(cp&&state.role==='leader'&&state.leaderCpomsOpen){const field=cp.dataset.cpomsFilter;state.leaderCpomsFilters=updateCpomsFilters(state.leaderCpomsFilters,field,cp.value);render();root.querySelector('[data-cpoms-filter="'+field+'"]')?.focus?.({preventScroll:true});return;}
+ const insight=e.target.closest?.('[data-leader-insights-filter]');
+ if(insight&&state.role==='leader'&&state.leaderInsightsOpen){const field=insight.dataset.leaderInsightsFilter;const f=state.leaderInsightsFilters;if(!Object.hasOwn(INSIGHT_DEFAULTS,field))return;f[field]=insight.value;if(field==='programme'){f.grade='all';f.course='all';f.teacher='all'}if(field==='grade'){f.course='all';f.teacher='all'}if(field==='course')f.teacher='all';render();root.querySelector('[data-leader-insights-filter="'+field+'"]')?.focus?.({preventScroll:true});return;}
  const ex=e.target.closest?.('[data-explorer-filter]');
  if(ex&&state.role==='leader'&&state.leaderExplorerOpen){
   const field=ex.dataset.explorerFilter;if(!Object.hasOwn(EXPLORER_DEFAULTS,field))return;
   const f=explorerFilters();f[field]=ex.value;
-  if(field==='division'){f.grade='All';f.classId='';f.teacher='all';f.subject='all';f.strand='';if(f.division==='Elementary'&&f.gradeFilter.startsWith('numeric-')||['Secondary','MYP','DP'].includes(f.division)&&['emerging','developing'].includes(f.gradeFilter))f.gradeFilter='all'}
-  if(field==='grade'){f.classId='';f.teacher='all';f.subject='all';f.strand='';if(f.grade!=='All'&&(gradeNumber(f.grade)<=5&&f.gradeFilter.startsWith('numeric-')||gradeNumber(f.grade)>=6&&['emerging','developing'].includes(f.gradeFilter)))f.gradeFilter='all'}
+  if(field==='division'){f.grade='All';f.classId='';f.teacher='all';f.subject='all';f.subjectTeacher='all';f.strand='';if(f.division==='Elementary'&&f.gradeFilter.startsWith('numeric-')||['Secondary','MYP','DP'].includes(f.division)&&['emerging','developing'].includes(f.gradeFilter))f.gradeFilter='all'}
+  if(field==='grade'){f.classId='';f.teacher='all';f.subject='all';f.subjectTeacher='all';f.strand='';if(f.grade!=='All'&&(gradeNumber(f.grade)<=5&&f.gradeFilter.startsWith('numeric-')||gradeNumber(f.grade)>=6&&['emerging','developing'].includes(f.gradeFilter)))f.gradeFilter='all'}
   if(field==='teacher'||field==='classId'||field==='mapTest')f.strand='';
     render();root.querySelector('[data-explorer-filter="'+field+'"]')?.focus?.({preventScroll:true});return;
  }

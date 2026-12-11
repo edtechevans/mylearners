@@ -17,9 +17,10 @@ import {renderUniversalScreenerTile} from './universal-screener.mjs';
 import {renderUfliLessonTile} from './ufli-demo.mjs';
 import {portrait} from './portraits.mjs';
 import {esc} from './v2-ui.mjs';
+import {courseLabel,teacherLabel,courseDetail,matchesCourse} from './leader-course-details.mjs';
 
 export const EXPLORER_DEFAULTS=Object.freeze({
- division:'All',grade:'All',classId:'',teacher:'all',subject:'all',gradeFilter:'all',
+ division:'All',grade:'All',classId:'',teacher:'all',subject:'all',subjectTeacher:'all',gradeFilter:'all',
  eal:'all',learning:'all',mapTest:'all',strand:'',band:'all',
  strandBand:'all',query:'',sort:'name',direction:'asc'
 });
@@ -92,7 +93,8 @@ export function leaderExplorerModel({data,academic,experience,filters={}}){
  const availableGrades=GRADES.filter(g=>data.classes.some(c=>c.grade===g&&matchesDivision(c,division)));
  const mapTest=MAP_RIT_SUBJECTS.includes(f.mapTest)?f.mapTest:'all';
  const availableSubjects=[...new Set(classes.flatMap(c=>c.studentIds)
-  .map(id=>reportFor(academic,id)).filter(Boolean).flatMap(r=>r.subjects.map(x=>x.subject)))].sort();
+  .map(id=>reportFor(academic,id)).filter(Boolean).flatMap(r=>r.subjects.flatMap(x=>[x.subject,courseLabel(x)])))].sort();
+ const subjectTeachers=[...new Set(classes.flatMap(c=>c.studentIds).map(id=>reportFor(academic,id)).filter(Boolean).flatMap(r=>r.subjects.map(x=>x.teacherName).filter(Boolean)))].sort();
  const candidateStudents=data.students.filter(student=>
   matchesDivision(student,division)&&
   (grade==='All'||student.grade===grade)&&
@@ -110,7 +112,7 @@ export function leaderExplorerModel({data,academic,experience,filters={}}){
   const assigned=data.teachers.find(t=>t.id===f.teacher);
   const teacher=assigned?.classIds.includes(student.classId)?assigned:teacherFor(data,cls);
   const report=reportFor(academic,student.id);
-  const reportItem=f.subject!=='all'?report?.subjects.find(x=>x.subject===f.subject):
+  const reportItem=f.subject!=='all'||f.subjectTeacher!=='all'?report?.subjects.find(x=>matchesCourse(x,f.subject)&&(f.subjectTeacher==='all'||x.teacherName===f.subjectTeacher)):
    report?.subjects.find(x=>x.subject==='Mathematics'||x.subject==='Early Mathematics')||report?.subjects[0];
   const map=Object.fromEntries(MAP_RIT_SUBJECTS.map(subject=>[subject,mapRitCurrent(data.map[student.id]||[],subject)]));
   const focus=mapTest==='all'?null:map[mapTest];
@@ -129,9 +131,9 @@ export function leaderExplorerModel({data,academic,experience,filters={}}){
  const rows=mapped.filter(row=>{
   if(query&&![row.student.name,row.student.id,row.student.grade,row.student.classId,row.teacher?.name]
    .some(v=>String(v||'').toLocaleLowerCase().includes(query)))return false;
-  if(f.subject!=='all'&&!row.reportItem)return false;
+  if((f.subject!=='all'||f.subjectTeacher!=='all')&&!row.reportItem)return false;
   if(f.gradeFilter!=='all'){
-   const subjects=f.subject==='all'?row.report?.subjects||[]:row.reportItem?[row.reportItem]:[];
+   const subjects=(row.report?.subjects||[]).filter(item=>matchesCourse(item,f.subject)&&(f.subjectTeacher==='all'||item.teacherName===f.subjectTeacher));
    const match=subjects.some(item=>{
     if(f.gradeFilter==='missing')return item.value==null||String(item.value).trim()==='';
     if(row.report?.scale==='1–7'){
@@ -185,7 +187,7 @@ export function leaderExplorerModel({data,academic,experience,filters={}}){
    a.student.name.localeCompare(b.student.name)||a.student.id.localeCompare(b.student.id);
  });
  return {rows,scope:candidateStudents.length,total:rows.length,division,grade,classes,teachers,
-  grades:availableGrades,subjects:availableSubjects,goalNames,mapTest,goalName,sort,direction,
+  grades:availableGrades,subjects:availableSubjects,subjectTeachers,goalNames,mapTest,goalName,sort,direction,
   shown:rows};
 }
 function evidenceBand(value,name){
@@ -196,9 +198,10 @@ function reportCell(row,subject){
  const item=row.report?.subjects.find(x=>x.subject===subject)||null;
  if(!item)return '<span class="explorer-empty">—</span>';
  const band=reportGradeBand(item.value,row.report?.scale);
- return '<span class="explorer-grade'+(band?' evidence-heat '+s(band):' explorer-descriptor')+
-  '" title="'+s(subject+' · '+item.value+' · '+row.report.year+(item.provisional?' · provisional best fit':'')+' example report')+'">'+
-  '<strong>'+s(item.value)+mypBestFitMarker(item)+'</strong></span>';
+ return '<span class="explorer-grade leader-course-tile'+(band?' evidence-heat '+s(band):' explorer-descriptor')+
+  '" tabindex="0" title="'+s(courseDetail(item,row.teacher?.name))+'" aria-label="'+s(courseDetail(item,row.teacher?.name))+'">'+
+  (courseLabel(item)!==subject?'<small class="leader-course-name">'+s(courseLabel(item))+'</small>':'')+
+  '<strong>'+s(item.value)+mypBestFitMarker(item)+'</strong><small class="leader-course-teacher">'+s(teacherLabel(item,row.teacher?.name))+'</small></span>';
 }
 const COMPACT_SUBJECT_LABELS=Object.freeze({
  'Early Literacy':'Literacy','Early Mathematics':'Math','Inquiry & Play':'Inquiry',
@@ -218,10 +221,10 @@ function schoolSubjectsCell(row,showTotal=false){
   row.report.subjects.map(item=>{
    const band=reportGradeBand(item.value,row.report.scale);
    const value=shortDescriptor(String(item.value??'—'));
-   const label=COMPACT_SUBJECT_LABELS[item.subject]||item.subject;
-   return '<span class="explorer-subject-chip '+(band?'evidence-heat '+s(band):'explorer-descriptor')+
-     '" title="'+s(item.subject+' · '+String(item.value??'Not assessed')+(item.provisional?' · provisional best fit':''))+'">'+
-    '<span>'+s(label)+'</span><strong>'+s(value)+mypBestFitMarker(item)+'</strong></span>';
+   const label=courseLabel(item)!==item.subject?courseLabel(item):(COMPACT_SUBJECT_LABELS[item.subject]||item.subject);
+   return '<span class="explorer-subject-chip leader-course-tile '+(band?'evidence-heat '+s(band):'explorer-descriptor')+
+     '" tabindex="0" title="'+s(courseDetail(item,row.teacher?.name))+'" aria-label="'+s(courseDetail(item,row.teacher?.name))+'">'+
+    '<span class="leader-course-name">'+s(label)+'</span><strong>'+s(value)+mypBestFitMarker(item)+'</strong><small class="leader-course-teacher">'+s(teacherLabel(item,row.teacher?.name))+'</small></span>';
   }).join('')+'</div>'+(showTotal&&summary?'<small class="explorer-grade-total" title="Sum of available numeric subject grades; compare learners with similar subject counts.">'+s(summary)+'</small>':'');
 }
 function schoolMapCell(row){
@@ -349,7 +352,8 @@ export function renderLeaderStudentExplorer({data,academic,experience,maia,filte
   if(key==='strand')return 'MAP strand: '+f.strand;
   if(key==='eal')return 'EAL: '+f.eal;
   if(key==='learning')return 'Learning Support: '+f.learning;
-  if(key==='teacher')return 'Teacher: '+(model.teachers.find(t=>t.id===f.teacher)?.name||f.teacher);
+  if(key==='subjectTeacher')return 'Subject teacher: '+f.subjectTeacher;
+  if(key==='teacher')return 'Advisor: '+(model.teachers.find(t=>t.id===f.teacher)?.name||f.teacher);
   if(key==='classId')return 'Class: '+f.classId;
   return key;
  });
@@ -364,21 +368,24 @@ export function renderLeaderStudentExplorer({data,academic,experience,maia,filte
   '<div class="explorer-toolbar" aria-label="Student Explorer search and filters">'+
    '<label class="explorer-field explorer-search"><span>Find student</span>'+
     '<input type="search" data-explorer-search value="'+s(f.query)+'" placeholder="Search name, ID or class" aria-label="Find student"></label>'+
-   select('Division / programme','division',[['All','Whole school'],['Elementary','Elementary'],['Secondary','Secondary'],['MYP','MYP (Grades 6–10)'],['DP','DP (Grades 11–12)']],model.division)+
+   select('Programme','division',[['All','Whole school'],['Elementary','Elementary'],['Secondary','Secondary'],['MYP','MYP (Grades 6–10)'],['DP','DP (Grades 11–12)']],model.division)+
    select('Grade','grade',gradeChoices,model.grade)+
-   select('Subject results','gradeFilter',gradeFilterChoices,f.gradeFilter)+
+   select('Subject','subject',[['all','Any subject'],...model.subjects.map(subject=>[subject,subject])],f.subject)+
+   select('Grade results','gradeFilter',gradeFilterChoices,f.gradeFilter)+
    '<button type="button" class="explorer-secondary explorer-filters-toggle" data-explorer-toggle-filters aria-expanded="'+
-     (filtersOpen?'true':'false')+'" aria-controls="explorer-advanced-filters">Filters'+
+     (filtersOpen?'true':'false')+'" aria-controls="explorer-advanced-filters">More filters'+
      (active.length?' ('+active.length+')':'')+' <span aria-hidden="true">'+(filtersOpen?'▴':'▾')+'</span></button>'+
    '<strong class="explorer-count" aria-live="polite">'+model.total+' <small>learners</small></strong>'+
   '</div>'+
   '<div class="explorer-advanced-filter-grid" id="explorer-advanced-filters"'+(filtersOpen?'':' hidden')+'>'+
+   '<h3 class="explorer-filter-group">Class &amp; support</h3>'+
    select('Class / homeroom','classId',[['','All classes'],...classes.map(c=>[c.id,c.name])],f.classId)+
-   select('Teacher / advisor','teacher',teacherChoices,f.teacher)+
-   select('Subject','subject',[['all','Any subject'],...model.subjects.map(subject=>[subject,subject])],f.subject)+
+   select('Advisor / homeroom','teacher',teacherChoices,f.teacher)+
+   select('Subject teacher','subjectTeacher',[['all','All subject teachers'],...model.subjectTeachers.map(name=>[name,name])],f.subjectTeacher)+
    select('EAL','eal',[['all','All EAL statuses'],['active','Active EAL'],
      ['monitor','EAL monitoring'],['exited','Exited'],['none','No EAL']],f.eal)+
    select('Learning Support','learning',[['all','All learners'],['yes','With support'],['no','No support flag']],f.learning)+
+   '<h3 class="explorer-filter-group">MAP assessment</h3>'+
    select('MAP test','mapTest',mapChoices,f.mapTest)+
    select('MAP strand','strand',[['','Any strand'],...model.goalNames.map(name=>[name,name])],model.goalName)+
    select('MAP percentile band','band',bandChoices,f.band)+
@@ -397,7 +404,7 @@ export function renderLeaderStudentExplorer({data,academic,experience,maia,filte
    '<div class="explorer-action-right">'+
     '<span class="explorer-roster-context">'+(model.grade==='All'?
        'All learners · subjects shown per student':'Grade-specific Faculty subject columns')+'</span>'+
-    '<button type="button" class="explorer-secondary" data-explorer-reset>Reset</button>'+
+    (activeNames.length?'':'<button type="button" class="explorer-secondary" data-explorer-reset>Reset</button>')+
     '<button type="button" class="explorer-primary" data-export-dashboard>Export CSV</button>'+
     '<button type="button" class="explorer-scroll-arrow" data-explorer-scroll="-1" aria-label="Scroll table left">←</button>'+
     '<button type="button" class="explorer-scroll-arrow" data-explorer-scroll="1" aria-label="Scroll table right">→</button>'+
@@ -437,7 +444,7 @@ export function leaderExplorerExportRows({data,academic,experience,filters={}}){
  const result=model.rows.map(row=>{
   const band=mapRitBand(row.focus?.percentile);
   return [row.student.name,row.student.id,row.student.division,row.student.grade,row.student.classId,
-   row.teacher?.name||'',row.reportItem?.subject||'',row.reportItem?.value||'',row.attendance??'',
+   row.teacher?.name||'',row.reportItem?courseLabel(row.reportItem):'',row.reportItem?.value||'',row.attendance??'',
    ...subjectCols.map(c=>row.report?.subjects.find(item=>item.subject===c.subject)?.value??''),
    ...MAP_RIT_SUBJECTS.flatMap(test=>{const r=row.map[test],b=mapRitBand(r?.percentile);
     return [r?.rit??'',r?.percentile??'',b?.label||'']}),

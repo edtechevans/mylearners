@@ -13,6 +13,7 @@ import {renderMapRitProfile,mapRitCurrent,mapRitBand} from './map-rit-achievemen
 import {renderStudentPhoto} from './student-photo-preview.mjs?v=20261111photo1';
 import {renderUniversalScreenerTile} from './universal-screener.mjs';
 import {mypBestFitMarker} from './report-card-signals.mjs';
+import {courseLabel,teacherLabel,courseDetail} from './leader-course-details.mjs';
 
 const safe=v=>esc(String(v??''));
 const n=v=>Number.isFinite(v)?v.toFixed(1):'—';
@@ -193,8 +194,8 @@ function concernsEvidence(x,isSecondary){
   const low=x.academic.at2.length?x.academic.at2:x.academic.at3;
   if(low.length){
    pieces.push(low.slice(0,3).map(row=>
-    safe(row.subject)+' <b class="leader-grade-flag '+(row.score<=2?'red':'orange')+'">'+
-    row.score+mypBestFitMarker(row)+'</b>').join(' · ')+(low.length>3?' +'+(low.length-3)+' more':''));
+    '<span tabindex="0" title="'+safe(courseDetail(row))+'">'+safe(courseLabel(row))+' <b class="leader-grade-flag '+(row.score<=2?'red':'orange')+'">'+
+    row.score+mypBestFitMarker(row)+'</b> <small class="leader-course-teacher">'+safe(teacherLabel(row))+'</small></span>').join(' · ')+(low.length>3?' +'+(low.length-3)+' more':''));
   }
  }
  if(x.attendance)pieces.push('Attendance '+n(x.attendance.rate)+'%');
@@ -346,6 +347,7 @@ export function renderLeaderLearnerEvidence({student,data,academic,records,windo
  const a=academicFor(academic,student.id),report=facultyDemoReport(a);
  const events=data.attendance[student.id]||[],att=attendanceSummary(events);
  const numeric=report?.scale==='1–7';
+ const homeroom=data.teachers.find(t=>t.id===data.classes.find(c=>c.id===student.classId)?.teacherId)?.name||'';
  const grades=(report?.subjects||[]).map(row=>{
   const score=Number(row.value);
   const band=numeric&&Number.isInteger(score)&&score<=2?'red':
@@ -354,9 +356,11 @@ export function renderLeaderLearnerEvidence({student,data,academic,records,windo
    '<small class="leader-best-fit-note" title="Missing criteria are not counted.">'+
     safe((row.provisional?'Current Best Fit':'MYP Grade')+' · '+row.assessedCriteria+
      '/4 criteria · '+row.projectedCriteriaTotal+'/32')+'</small>':'';
-  return '<article class="leader-profile-subject"><div><strong>'+safe(row.subject)+'</strong>'+
+  return '<article class="leader-profile-subject" tabindex="0" title="'+safe(courseDetail(row,homeroom))+'" aria-label="'+safe(courseDetail(row,homeroom))+'"><div><strong>'+safe(courseLabel(row))+'</strong>'+
    '<span class="leader-profile-grade '+band+'">'+safe(row.value)+mypBestFitMarker(row)+'</span></div>'+
-   fitNote+miniSeries(reportProgress(a,row.subject).points)+'</article>';
+   '<small class="leader-course-teacher">'+safe(teacherLabel(row,homeroom))+'</small>'+fitNote+
+   (row.course&&row.course!==row.subject?'<small>Historical grades use subject-group labels; not course-specific.</small>':'')+
+   miniSeries(reportProgress(a,row.subject).points)+'</article>';
  }).join('');
  const other=academicModesFor(student.grade).filter(mode=>['core','fp','ixl'].includes(mode))
   .map(mode=>'<div class="leader-profile-assessment"><strong>'+safe(

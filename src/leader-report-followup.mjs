@@ -1,5 +1,6 @@
 /** Secondary-only report-grade inquiry, using read-only fictional test data. */
 import {leaderReportSignalSummary,reportGradeBand,mypBestFitMarker} from './report-card-signals.mjs';
+import {courseLabel,teacherLabel,courseDetail} from './leader-course-details.mjs';
 const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;')
  .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const BANDS=Object.freeze([
@@ -13,8 +14,8 @@ const pill=(x,scale)=>{
  const detail=x.mypBestFit?
   (x.provisional?'Current Best Fit':'MYP Grade')+' · '+x.assessedCriteria+
    '/4 criteria · projected '+x.projectedCriteriaTotal+'/32':'';
- return '<span class="leader-report-subject"'+(detail?' title="'+esc(detail)+'"':'')+'><span>'+
-  esc(x.subject)+'</span><b class="report-grade-chip '+band+'">'+esc(x.value)+mypBestFitMarker(x)+'</b></span>';
+ return '<span class="leader-report-subject" tabindex="0" title="'+esc(courseDetail(x)+(detail?' | '+detail:''))+'" aria-label="'+esc(courseDetail(x))+'"><span>'+
+  esc(courseLabel(x))+' <small class="leader-course-teacher">'+esc(teacherLabel(x))+'</small></span><b class="report-grade-chip '+band+'">'+esc(x.value)+mypBestFitMarker(x)+'</b></span>';
 };
 const distribution=(outcomes,scale)=>{
  const counts=BANDS.map(b=>outcomes.filter(item=>reportGradeBand(item.value,scale)===b.css).length);
@@ -35,7 +36,7 @@ export function renderLeaderReportFollowup({students,academic,query='',multiple=
  const matching=summary.rows.filter(x=>
   (!multiple||x.low.length>=2)&&(!q||
    [x.student.name,x.student.grade,x.student.classId,
-    ...x.low.map(item=>item.subject)].join(' ').toLocaleLowerCase().includes(q)));
+    ...x.low.flatMap(item=>[item.subject,courseLabel(item),teacherLabel(item)])].join(' ').toLocaleLowerCase().includes(q)));
  const shown=expanded?matching:matching.slice(0,12);
  const legend='<div class="leader-report-legend" role="group" aria-label="Report subject colour key">'+
   '<strong>Subject result colours</strong>'+
