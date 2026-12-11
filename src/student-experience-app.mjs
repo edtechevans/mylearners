@@ -20,7 +20,7 @@ import {renderMapJourneyCohort,renderMapJourneyProfile} from './map-journeys-vie
 import {JOURNEY_FALL_WINDOWS,JOURNEY_START_BANDS,JOURNEY_END_BANDS} from './map-journeys-data.mjs?v=20261111uxconsol1';
 import {LEADER_FOCUS_VALUES,LEADER_JOURNEY_PRESETS,leaderSectionForTarget,normalizeLeaderView,leaderSavedViewPayload,leaderApplySavedView} from './leader-view-preferences.mjs?v=20261111uxconsol1';
 import {renderLeaderSupportSection} from './leader-support-view.mjs';
-import {renderLeaderWholeSchool,renderLeaderDivisionDaily,renderLeaderLearnerEvidence,leaderAdvisoryClasses} from './leader-daily-workspaces.mjs?v=20261211criteria2';
+import {renderLeaderWholeSchool,renderLeaderDivisionDaily,renderLeaderLearnerEvidence,leaderAdvisoryClasses} from './leader-daily-workspaces.mjs?v=20261211scroll3';
 import {leaderReportSignalSummary} from './report-card-signals.mjs';
 import {demoTagsForStudent} from './learner-tags.mjs';
 import {matchesSupportStatus,SUPPORT_STATUS_FILTERS} from './learner-support-status.mjs';
@@ -39,11 +39,11 @@ import {experienceDialogContent} from './experience-explain-modal.mjs?v=20261030
 import {decorateEvidencePreviews,installEvidencePreviewController} from './evidence-previews.mjs?v=20261112scroll1';
 import {resolveEvidencePreview} from './evidence-preview-context.mjs?v=20261113workflow1';
 import {esc} from './v2-ui.mjs';
-import {createAcademicDemoRecords,academicFor,academicModesFor,latestAcademic,READING_LEVELS,facultyDemoReport} from './academic-journey-data.mjs?v=20261211criteria2';
+import {createAcademicDemoRecords,academicFor,academicModesFor,latestAcademic,READING_LEVELS,facultyDemoReport} from './academic-journey-data.mjs?v=20261211scroll3';
 import {quartileBand,formatIndex,experienceBand} from './faculty-bands.mjs?v=20261030wall2';
 import {leaderExperienceChange,leaderExperienceScale,leaderExperienceLegend,leaderExperienceBandLabel} from './leader-experience-bands.mjs';
 import {facultyRosterEvidenceColumns,reportGradeBand,hasLowReportGrade,mypBestFitMarker} from './report-card-signals.mjs?v=20261112mypstar1';
-import {renderLeaderReportFollowup} from './leader-report-followup.mjs?v=20261211criteria2';
+import {renderLeaderReportFollowup} from './leader-report-followup.mjs?v=20261211scroll3';
 import {renderAcademicProfile,classAcademicCell} from './academic-journey-view.mjs?v=20261112subjects1';
 import {renderSubjectGradeTiles} from './subject-grade-tiles.mjs?v=20261112subjects1';
 import {everydayEvidenceForGrade,EVERYDAY_VIEW,FOCUSED_VIEW} from './faculty-everyday-columns.mjs?v=20261111mapui3';
@@ -58,9 +58,10 @@ import {renderDPSubjectPointDetails} from './board-dp-subjects.mjs';
 import {DP_RECORDS} from './board-dp-data.mjs?v=20261031dp-world1';
 import {boardWindowFor,BOARD_DATA} from './board-map-data.mjs';
 import {parseBoardHash} from './board-map-links.mjs?v=20261031dp-default1';
-import {installLeaderCriteriaPreview} from './leader-criteria-preview.mjs?v=20261211criteria2';
+import {installLeaderCriteriaPreview} from './leader-criteria-preview.mjs?v=20261211scroll3';
+import {installSitewideScroll,backToTopMarkup} from './sitewide-scroll.mjs?v=20261211scroll3';
 import {INSIGHT_DEFAULTS,renderLeaderAcademicInsights} from './leader-academic-insights.mjs';
-import {EXPLORER_DEFAULTS,leaderExplorerModel,renderLeaderStudentExplorer,leaderExplorerExportRows} from './leader-student-explorer.mjs?v=20261211criteria2';
+import {EXPLORER_DEFAULTS,leaderExplorerModel,renderLeaderStudentExplorer,leaderExplorerExportRows} from './leader-student-explorer.mjs?v=20261211scroll3';
 import {exportCsv,visibleDashboardCsv} from './dashboard-export.mjs?v=20261113export1';
 import {learnerPdfButton,buildLearnerPdfModel,openLearnerPdf} from './learner-pdf-export.mjs?v=20261207profile1';
 const DATA=applyFacultyDemo(generateDemoData()),RECORDS=createExperienceRecords(DATA.students),
@@ -164,6 +165,7 @@ const previewController=installEvidencePreviewController(root,trigger=>resolveEv
 }));
 const photoPreviewController=installStudentPhotoPreview(root,()=>previewController?.dismiss());
 const leaderCriteriaPreview=installLeaderCriteriaPreview(root);
+const sitewideScroll=installSitewideScroll(root,()=>leaderCriteriaPreview.dismiss());
 const fmt=v=>v===null||v===undefined?'—':v;
 const avg=(arr)=>arr.length?Math.round(arr.reduce((a,b)=>a+b,0)/arr.length):null;
 const eligible=ss=>ss.filter(experienceEligible);
@@ -1101,7 +1103,7 @@ function render(){
  root.innerHTML=polishPresentationMarkup(header())+
   '<main class="container" id="main" tabindex="-1">'+view+'</main>'+
   '<footer class="sitewide-product-footer"><span class="sitewide-footer-identity">AISG My Learners · Learning Intelligence</span>'+
-  dataDisclosure+'</footer>'+
+  dataDisclosure+'</footer>'+backToTopMarkup()+
   (state.supportForm?polishPresentationMarkup(renderSupportForm(state.supportForm,DATA.userIndex.get(state.supportForm.studentId),SUPPORT_DRAFTS)):'');
  if(state.role==='board'&&state.boardView==='explore'&&state.boardMapDetailsOpen){
   root.querySelector('.board-drawer-close')?.focus({preventScroll:true});
@@ -1114,6 +1116,7 @@ function render(){
  previewController?.dismiss();
  photoPreviewController?.dismiss();
  decorateEvidencePreviews(root,state.role);
+ sitewideScroll.sync();
  try{sessionStorage.setItem('my-role',state.role);sessionStorage.setItem('my-teacher',state.teacher);
  sessionStorage.setItem('my-board-window-v2',state.boardWindow);sessionStorage.setItem('my-board-subject',state.boardSubject);
  sessionStorage.setItem('my-board-division',state.boardDivision);sessionStorage.setItem('my-board-grade',state.boardGrade)}catch{}
