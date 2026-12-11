@@ -38,6 +38,9 @@ function criteriaMarkup(details){
    '<i class="'+(x.score===null?'':'is-assessed')+'"></i>').join('')+'</span>'+
   '<span>'+details.count+'/4 criteria assessed</span></div>';
 }
+export function renderMypCriteria(item){
+ return item?.framework==='IB MYP'||item?.mypBestFit||Array.isArray(item?.criteria)&&item.criteria.length?criteriaMarkup(gradeDetails(item,true)):'';
+}
 function subjectCard(item,record,working,isMyp){
  const details=gradeDetails(item,isMyp);
  const grade=details.value===null||String(details.value).trim()===''?'—':String(details.value);

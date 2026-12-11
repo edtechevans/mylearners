@@ -33,3 +33,17 @@ test('course and teacher distributions reconcile to exact same filtered grade re
  assert.ok(n.byTeacher.every(x=>x.course===course));
  assert.match(renderLeaderAcademicInsights({data,academic}),/Teacher grade distributions/);
 });
+
+test('Leaders criteria preview uses shared Faculty/Student markup and distinguishes missing from zero',async()=>{
+ const {renderMypCriteria}=await import('../src/subject-grade-tiles.mjs');
+ const {criteriaPreviewMarkup,criteriaPreviewAttributes}=await import('../src/leader-criteria-preview.mjs');
+ const item={subject:'Sciences',teacher:'Demo Teacher',value:4,framework:'IB MYP',mypBestFit:true,provisional:true,criteria:[{criterion:'A',score:0},{criterion:'B',score:6},{criterion:'C',score:null},{criterion:'D',score:null}]};
+ const inline=renderMypCriteria(item),hover=criteriaPreviewMarkup(item);
+ assert.ok(hover.includes(inline));
+ assert.match(inline,/Criterion A: 0 out of 8/);
+ assert.match(inline,/Criterion C: not yet assessed/);
+ assert.match(inline,/2\/4 criteria assessed/);
+ assert.match(criteriaPreviewAttributes(item),/data-leader-criteria=/);
+ assert.doesNotMatch(criteriaPreviewAttributes(item),/ title=/);
+ assert.equal(renderMypCriteria({framework:'IB Diploma',value:6}),'');
+});

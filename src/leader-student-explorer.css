@@ -456,3 +456,28 @@
 #app .leader-insights .insight-note{margin:16px 0 0}
 @media(max-width:1150px){#app #leader-student-explorer .explorer-toolbar{grid-template-columns:repeat(4,minmax(0,1fr))}#app .insight-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){#app #leader-student-explorer .explorer-toolbar,#app #leader-student-explorer .explorer-advanced-filter-grid,#app .insight-filters,#app .insight-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#app #leader-student-explorer .explorer-toolbar .explorer-field:has([data-explorer-filter="gradeFilter"]){grid-column:auto}#app #leader-student-explorer .explorer-toolbar .explorer-count{grid-column:auto;grid-row:auto}#app #leader-student-explorer .explorer-toolbar .explorer-search{grid-column:1/-1}#app .leader-explorer-nav{flex-wrap:wrap}#app .leader-insights{padding:12px}}
+
+/* Shared MYP criterion visual, inline on the learner profile and in a viewport overlay. */
+#app .leader-profile-subject{--sg-accent:#10324e}
+#app .leader-profile-subject .sg-criteria{margin:10px 0 0}
+#app .leader-profile-subject .sg-coverage{margin:7px 0 10px}
+#app .leader-profile-subject .sg-criterion strong{font-size:17px}
+#app .leader-profile-subject .sg-criterion.is-missing strong{color:#9aabb5}
+#app [data-leader-criteria]{cursor:help}
+.leader-criteria-preview{position:fixed;z-index:10000;width:min(300px,calc(100vw - 16px));box-sizing:border-box;padding:14px;border:1px solid #d7e1e7;border-radius:12px;background:#fff;color:#10324e;box-shadow:0 8px 28px rgba(16,50,78,.2);font:13px/1.35 system-ui,sans-serif;pointer-events:none}
+.leader-criteria-heading{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.leader-criteria-heading strong{display:block;font-size:14px}
+.leader-criteria-heading small{display:block;color:#607887;font-size:11px;margin-top:3px}
+.leader-criteria-heading>b{font-size:24px;background:#eef3f6;border-radius:7px;padding:4px 9px}
+.leader-criteria-label{font-size:10px;letter-spacing:.06em;font-weight:750;color:#607887;margin-top:12px}
+.leader-criteria-preview .sg-criteria{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.leader-criteria-preview .sg-criterion{display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:8px;padding:7px 3px;background:#fff;border:1px solid #e3ebf0;font-variant-numeric:tabular-nums}
+.leader-criteria-preview .sg-criterion span{color:#59758a;font-size:11px;font-weight:800}
+.leader-criteria-preview .sg-criterion strong{color:#1e4e6b;font-size:18px}
+.leader-criteria-preview .sg-criterion.is-missing{background:#f3f5f6}
+.leader-criteria-preview .sg-criterion.is-missing strong{color:#9aabb5}
+.leader-criteria-preview .sg-coverage{display:flex;align-items:center;gap:8px;margin-top:10px;color:#607887;font-size:10px;font-weight:700}
+.leader-criteria-preview .sg-coverage-bar{display:flex;gap:3px;flex:1}
+.leader-criteria-preview .sg-coverage-bar i{height:5px;border-radius:3px;flex:1;background:#e2e9ee}
+.leader-criteria-preview .sg-coverage-bar i.is-assessed{background:#10324e}
+.leader-criteria-note{display:block;margin-top:8px;color:#607887;font-size:10px}

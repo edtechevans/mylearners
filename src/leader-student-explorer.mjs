@@ -18,6 +18,7 @@ import {renderUfliLessonTile} from './ufli-demo.mjs';
 import {portrait} from './portraits.mjs';
 import {esc} from './v2-ui.mjs';
 import {courseLabel,teacherLabel,courseDetail,matchesCourse} from './leader-course-details.mjs';
+import {criteriaPreviewAttributes} from './leader-criteria-preview.mjs';
 
 export const EXPLORER_DEFAULTS=Object.freeze({
  division:'All',grade:'All',classId:'',teacher:'all',subject:'all',subjectTeacher:'all',gradeFilter:'all',
@@ -199,7 +200,7 @@ function reportCell(row,subject){
  if(!item)return '<span class="explorer-empty">—</span>';
  const band=reportGradeBand(item.value,row.report?.scale);
  return '<span class="explorer-grade leader-course-tile'+(band?' evidence-heat '+s(band):' explorer-descriptor')+
-  '" tabindex="0" title="'+s(courseDetail(item,row.teacher?.name))+'" aria-label="'+s(courseDetail(item,row.teacher?.name))+'">'+
+  '" tabindex="0" '+criteriaPreviewAttributes(item,row.teacher?.name)+'> '+
   (courseLabel(item)!==subject?'<small class="leader-course-name">'+s(courseLabel(item))+'</small>':'')+
   '<strong>'+s(item.value)+mypBestFitMarker(item)+'</strong><small class="leader-course-teacher">'+s(teacherLabel(item,row.teacher?.name))+'</small></span>';
 }
@@ -223,7 +224,7 @@ function schoolSubjectsCell(row,showTotal=false){
    const value=shortDescriptor(String(item.value??'—'));
    const label=courseLabel(item)!==item.subject?courseLabel(item):(COMPACT_SUBJECT_LABELS[item.subject]||item.subject);
    return '<span class="explorer-subject-chip leader-course-tile '+(band?'evidence-heat '+s(band):'explorer-descriptor')+
-     '" tabindex="0" title="'+s(courseDetail(item,row.teacher?.name))+'" aria-label="'+s(courseDetail(item,row.teacher?.name))+'">'+
+     '" tabindex="0" '+criteriaPreviewAttributes(item,row.teacher?.name)+'> '+
     '<span class="leader-course-name">'+s(label)+'</span><strong>'+s(value)+mypBestFitMarker(item)+'</strong><small class="leader-course-teacher">'+s(teacherLabel(item,row.teacher?.name))+'</small></span>';
   }).join('')+'</div>'+(showTotal&&summary?'<small class="explorer-grade-total" title="Sum of available numeric subject grades; compare learners with similar subject counts.">'+s(summary)+'</small>':'');
 }
@@ -371,7 +372,7 @@ export function renderLeaderStudentExplorer({data,academic,experience,maia,filte
    select('Programme','division',[['All','Whole school'],['Elementary','Elementary'],['Secondary','Secondary'],['MYP','MYP (Grades 6–10)'],['DP','DP (Grades 11–12)']],model.division)+
    select('Grade','grade',gradeChoices,model.grade)+
    select('Subject','subject',[['all','Any subject'],...model.subjects.map(subject=>[subject,subject])],f.subject)+
-   select('Grade results','gradeFilter',gradeFilterChoices,f.gradeFilter)+
+   select('Subject results','gradeFilter',gradeFilterChoices,f.gradeFilter)+
    '<button type="button" class="explorer-secondary explorer-filters-toggle" data-explorer-toggle-filters aria-expanded="'+
      (filtersOpen?'true':'false')+'" aria-controls="explorer-advanced-filters">More filters'+
      (active.length?' ('+active.length+')':'')+' <span aria-hidden="true">'+(filtersOpen?'▴':'▾')+'</span></button>'+

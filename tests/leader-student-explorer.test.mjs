@@ -106,7 +106,7 @@ test('Schoolwide subjects use compact per-learner chips; G7 still has eight Facu
  for(const heading of ['L&amp;L','Math','Sciences','I&amp;S','LA','Design','VPA','PHE']){
   assert.ok(html.includes(heading),heading+' should appear as a Faculty-style subject heading');
  }
- assert.match(html,/explorer-grade evidence-heat band-(low|mid-low|mid-high|high)/);
+ assert.match(html,/explorer-grade leader-course-tile evidence-heat band-(low|mid-low|mid-high|high)/);
  assert.match(html,/myp-best-fit-marker/);
 });
 test('Filtering removes nonmatching learners without dropping their other subject grade columns',()=>{

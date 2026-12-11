@@ -14,6 +14,7 @@ import {renderStudentPhoto} from './student-photo-preview.mjs?v=20261111photo1';
 import {renderUniversalScreenerTile} from './universal-screener.mjs';
 import {mypBestFitMarker} from './report-card-signals.mjs';
 import {courseLabel,teacherLabel,courseDetail} from './leader-course-details.mjs';
+import {renderMypCriteria} from './subject-grade-tiles.mjs?v=20261211criteria2';
 
 const safe=v=>esc(String(v??''));
 const n=v=>Number.isFinite(v)?v.toFixed(1):'—';
@@ -356,9 +357,9 @@ export function renderLeaderLearnerEvidence({student,data,academic,records,windo
    '<small class="leader-best-fit-note" title="Missing criteria are not counted.">'+
     safe((row.provisional?'Current Best Fit':'MYP Grade')+' · '+row.assessedCriteria+
      '/4 criteria · '+row.projectedCriteriaTotal+'/32')+'</small>':'';
-  return '<article class="leader-profile-subject" tabindex="0" title="'+safe(courseDetail(row,homeroom))+'" aria-label="'+safe(courseDetail(row,homeroom))+'"><div><strong>'+safe(courseLabel(row))+'</strong>'+
+  return '<article class="leader-profile-subject"><div><strong>'+safe(courseLabel(row))+'</strong>'+
    '<span class="leader-profile-grade '+band+'">'+safe(row.value)+mypBestFitMarker(row)+'</span></div>'+
-   '<small class="leader-course-teacher">'+safe(teacherLabel(row,homeroom))+'</small>'+fitNote+
+   '<small class="leader-course-teacher">'+safe(teacherLabel(row,homeroom))+'</small>'+fitNote+renderMypCriteria(row)+
    (row.course&&row.course!==row.subject?'<small>Historical grades use subject-group labels; not course-specific.</small>':'')+
    miniSeries(reportProgress(a,row.subject).points)+'</article>';
  }).join('');
