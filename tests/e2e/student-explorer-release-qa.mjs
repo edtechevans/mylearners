@@ -141,6 +141,36 @@ try{
   await screenshot('schoolwide-1440');
   return {initialRenderMs:Date.now()-start,sorted,...result};
  });
+ await scenario('Head of School','Scroll up and down directly over the full student dataset without trapping the page',async()=>{
+  const before=await evalJS(expr(function(){
+   const sc=document.querySelector('#leader-student-explorer .explorer-scroll');
+   window.scrollTo(0,sc.getBoundingClientRect().top+window.scrollY+180);
+   return {tableClient:sc.clientHeight,tableScroll:sc.scrollHeight,yRange:sc.scrollHeight-sc.clientHeight};
+  }));
+  await sleep(200);
+  const initial=await evalJS(expr(function(){
+   const sc=document.querySelector('#leader-student-explorer .explorer-scroll');
+   const r=sc.getBoundingClientRect();
+   const x=Math.round(Math.max(20,Math.min(innerWidth-20,r.left+Math.min(400,r.width/2))));
+   const y=Math.round(innerHeight/2);
+   return {x,y,page:window.scrollY,inner:sc.scrollTop,overRoster:!!document.elementFromPoint(x,y)?.closest('.explorer-scroll')};
+  }));
+  check(before.yRange<=2,'Roster must not have its own vertical scroll range: '+JSON.stringify(before));
+  check(initial.overRoster,'Wheel test must start over student dataset');
+  await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:initial.x,y:initial.y,deltaX:0,deltaY:500});
+  await sleep(350);
+  const down=await evalJS('({page:window.scrollY,inner:document.querySelector(".explorer-scroll").scrollTop})');
+  await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:initial.x,y:initial.y,deltaX:0,deltaY:-500});
+  await sleep(350);
+  const up=await evalJS('({page:window.scrollY,inner:document.querySelector(".explorer-scroll").scrollTop})');
+  check(down.page>initial.page+100&&up.page<down.page-100,'Mouse wheel must move the page both directions over the dataset: '+JSON.stringify({initial,down,up}));
+  check(down.inner===0&&up.inner===0,'Inner roster should never scroll vertically');
+  await click('[data-sitewide-back-top]');
+  await sleep(200);
+  const top=await evalJS('window.scrollY');
+  check(top<=2,'Return to top must recover the beginning of the page');
+  return {before,initial,down,up,top};
+ });
  await scenario('Head of School','Find a named learner using search (whole-school)',async()=>{
   const target=await evalJS("document.querySelector('#leader-student-explorer tbody .student-link')?.textContent.trim()");
   const query=target?.split(' ')[0]||'Alex';

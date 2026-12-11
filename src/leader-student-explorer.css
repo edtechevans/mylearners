@@ -16,7 +16,7 @@
 #app .explorer-primary{color:#fff;background:#912536;border-color:#912536}
 #app .explorer-table-actions{justify-content:flex-start;margin:13px 0 7px}
 #app .explorer-table-actions>.explorer-field{width:min(240px,45%)}
-#app .explorer-scroll{overflow:auto;max-height:660px;overscroll-behavior-x:contain;overscroll-behavior-y:auto;border:1px solid #dfe8ee;border-radius:10px}
+#app .explorer-scroll{overflow-x:auto;overflow-y:visible;max-height:none;overscroll-behavior-x:contain;overscroll-behavior-y:auto;border:1px solid #dfe8ee;border-radius:10px}
 #app .explorer-table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
 #app .explorer-table th,#app .explorer-table td{vertical-align:middle;padding:8px 9px;border-bottom:1px solid #e9eff3;white-space:nowrap}
 #app .explorer-table thead th{position:sticky;top:0;z-index:3;background:#f1f6fa;color:#28516a}
@@ -251,7 +251,7 @@
  border:1px solid #c2d5df;border-radius:7px;background:white;color:#245a7a;
  font-weight:800;cursor:pointer;font-size:15px!important;min-width:31px
 }
-#app #leader-student-explorer .explorer-scroll{max-height:72vh;scrollbar-width:thin}
+#app #leader-student-explorer .explorer-scroll{max-height:none;scrollbar-width:thin}
 #app #leader-student-explorer .explorer-table{border-spacing:0;font-size:11.5px}
 #app #leader-student-explorer .explorer-table thead th{
  height:49px!important;min-height:49px!important;

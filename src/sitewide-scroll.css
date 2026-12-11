@@ -15,9 +15,15 @@
   overscroll-behavior-y:auto!important;
  }
  #app #leader-student-explorer .explorer-scroll{
-  max-height:min(72vh,850px);
+  /* The document owns all vertical scrolling, even over the 1,200-row roster.
+     Keep sideways scrolling for wide evidence columns, but no inner Y range. */
+  max-height:none!important;
+  height:auto!important;
+  overflow-x:auto!important;
+  overflow-y:visible!important;
+  overscroll-behavior-y:auto!important;
   scrollbar-width:auto;
-  scroll-padding-top:72px;
+  scroll-padding-top:0;
  }
  #app .sitewide-back-top{
   position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));

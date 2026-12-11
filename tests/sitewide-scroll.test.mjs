@@ -21,3 +21,12 @@ test('scroll styles keep the non-Board header in flow and allow vertical scroll 
  assert.match(css,/overscroll-behavior-y:auto!important/);
  assert.match(css,/backdrop-filter:none!important/);
 });
+
+test('the large Student Explorer table has no independent vertical scrolling viewport',()=>{
+ const css=readFileSync(new URL('../src/sitewide-scroll.css',import.meta.url),'utf8');
+ const rules=css.match(/#app #leader-student-explorer \.explorer-scroll\{([^}]+)\}/)?.[1]||'';
+ assert.match(rules,/max-height:none!important/);
+ assert.match(rules,/height:auto!important/);
+ assert.match(rules,/overflow-x:auto!important/);
+ assert.match(rules,/overflow-y:visible!important/);
+});
